@@ -45,13 +45,14 @@
                             <flux:icon name="pencil-square" />
                         </a>
                         @if($categoria->estado == '1')
-                            <a href="{{ route('categorias.destroy', $categoria) }}"
-                               data-confirm=""
-                               data-confirm-title="¿Eliminar la categoría {{ $categoria->nombre }}?"
-                               data-confirm-variant="danger"
-                               class="module-icon-btn-red">
+                            <x-confirm-action
+                                :action="route('categorias.destroy', $categoria)"
+                                confirm-title="¿Eliminar la categoría {{ $categoria->nombre }}?"
+                                confirm-variant="danger"
+                                button-class="module-icon-btn-red"
+                            >
                                 <flux:icon name="trash" />
-                            </a>
+                            </x-confirm-action>
                         @endif
                     </td>
                 </tr>

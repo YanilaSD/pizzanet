@@ -134,10 +134,10 @@
                         </span>
                         <div class="mt-1">
                             <p class="text-xs font-medium text-zinc-800 dark:text-white">
-                                {{ \Carbon\Carbon::parse($venta->fecha)->format('d/m/Y') }}
+                                {{ $venta->created_at->format('d/m/Y') }}
                             </p>
                             <p class="text-xs text-zinc-700 dark:text-zinc-300">
-                                {{ \Carbon\Carbon::parse($venta->fecha)->format('H:i') }}
+                                {{ $venta->created_at->format('H:i') }}
                             </p>
                         </div>
                     </td>

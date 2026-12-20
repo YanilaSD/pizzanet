@@ -30,7 +30,7 @@ Route::get('/', function () {
         : redirect()->route('login');
 })->name('home');
 Route::get('/cliente', [DashboardController::class, 'portal'])->name('cliente.portal');
-Route::post('/cliente', [DashboardController::class, 'client'])->name('clientes.search');
+Route::post('/cliente', [DashboardController::class, 'client'])->middleware('throttle:8,1')->name('clientes.search');
 Route::post('/cliente/salir', [DashboardController::class, 'salirPortal'])->name('cliente.portal.salir');
 Route::post('/cliente/suscripcion', [PushSubscriptionController::class, 'store'])->name('cliente.suscripcion');
 // Todas las vistas se mostraran cuando se inicie sesion
@@ -45,7 +45,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [PrivilegioController::class, 'store'])->middleware('privilege:guardar-privilegio')->name('privilegios.store');
         Route::get('/{privilegio}/edit', [PrivilegioController::class, 'edit'])->middleware('privilege:editar-privilegio')->name('privilegios.edit');
         Route::put('/{privilegio}', [PrivilegioController::class, 'update'])->middleware('privilege:actualizar-privilegio')->name('privilegios.update');
-        Route::get('/{id}/toggle', [PrivilegioController::class, 'toggle'])->middleware('privilege:activar-desactivar-privilegio')->name('privilegios.toggle');
+        Route::post('/{id}/toggle', [PrivilegioController::class, 'toggle'])->middleware('privilege:activar-desactivar-privilegio')->name('privilegios.toggle');
     });
 
     Route::prefix('roles')->group(function () {
@@ -55,7 +55,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{rol}', [RolController::class, 'show'])->middleware('privilege:ver-detalle-rol')->name('roles.show');
         Route::get('/{rol}/edit', [RolController::class, 'edit'])->middleware('privilege:editar-rol')->name('roles.edit');
         Route::put('/{rol}', [RolController::class, 'update'])->middleware('privilege:actualizar-rol')->name('roles.update');
-        Route::get('/{rol}/toggle', [RolController::class, 'toggle'])->middleware('privilege:activar-desactivar-rol')->name('roles.toggle');
+        Route::post('/{rol}/toggle', [RolController::class, 'toggle'])->middleware('privilege:activar-desactivar-rol')->name('roles.toggle');
     });
 
     Route::prefix('usuarios')->group(function () {
@@ -65,8 +65,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{usuario}', [UsuarioController::class, 'show'])->middleware('privilege:ver-detalle-usuario')->name('usuarios.show');
         Route::get('/{usuario}/edit', [UsuarioController::class, 'edit'])->middleware('privilege:editar-usuario')->name('usuarios.edit');
         Route::put('/{usuario}', [UsuarioController::class, 'update'])->middleware('privilege:actualizar-usuario')->name('usuarios.update');
-        Route::get('/{id}/toggle', [UsuarioController::class, 'toggle'])->middleware('privilege:activar-desactivar-usuario')->name('usuarios.toggle');
-        Route::get('/{usuario}/reset', [UsuarioController::class, 'reset_pwd'])->middleware('privilege:resetear-contrasena')->name('usuarios.reset');
+        Route::post('/{id}/toggle', [UsuarioController::class, 'toggle'])->middleware('privilege:activar-desactivar-usuario')->name('usuarios.toggle');
+        Route::post('/{usuario}/reset', [UsuarioController::class, 'reset_pwd'])->middleware('privilege:resetear-contrasena')->name('usuarios.reset');
         Route::post('/{usuario}/reset-f2a', [UsuarioController::class, 'reset_f2a'])->middleware('privilege:resetear-2fa')->name('usuarios.reset_f2a');
     });
 
@@ -76,8 +76,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [TipoPagoController::class, 'store'])->middleware('privilege:guardar-tipo-de-pago')->name('tipo_pagos.store');
         Route::get('/{tipo_pago}/edit', [TipoPagoController::class, 'edit'])->middleware('privilege:editar-tipo-de-pago')->name('tipo_pagos.edit');
         Route::put('/{tipo_pago}', [TipoPagoController::class, 'update'])->middleware('privilege:actualizar-tipo-de-pago')->name('tipo_pagos.update');
-        Route::get('/{tipo_pago}/toggle', [TipoPagoController::class, 'toggle'])->middleware('privilege:activar-desactivar-tipo-de-pago')->name('tipo_pagos.toggle');
-        Route::get('/{tipo_pago}/destroy', [TipoPagoController::class, 'destroy'])->middleware('privilege:eliminar-tipo-de-pago')->name('tipo_pagos.destroy');
+        Route::post('/{tipo_pago}/toggle', [TipoPagoController::class, 'toggle'])->middleware('privilege:activar-desactivar-tipo-de-pago')->name('tipo_pagos.toggle');
+        Route::post('/{tipo_pago}/destroy', [TipoPagoController::class, 'destroy'])->middleware('privilege:eliminar-tipo-de-pago')->name('tipo_pagos.destroy');
     });
 
     Route::prefix('festividades')->group(function () {
@@ -86,7 +86,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [FestividadController::class, 'store'])->middleware('privilege:guardar-festividad')->name('festividades.store');
         Route::get('/{festividad}/edit', [FestividadController::class, 'edit'])->middleware('privilege:editar-festividad')->name('festividades.edit');
         Route::put('/{festividad}', [FestividadController::class, 'update'])->middleware('privilege:actualizar-festividad')->name('festividades.update');
-        Route::get('/{festividad}/destroy', [FestividadController::class, 'destroy'])->middleware('privilege:eliminar-festividad')->name('festividades.destroy');
+        Route::post('/{festividad}/destroy', [FestividadController::class, 'destroy'])->middleware('privilege:eliminar-festividad')->name('festividades.destroy');
     });
 
     Route::prefix('promociones')->group(function () {
@@ -96,7 +96,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{promocion}/show', [PromocionController::class, 'show'])->middleware('privilege:ver-detalle-promocion')->name('promociones.show');
         Route::get('/{promocion}/edit', [PromocionController::class, 'edit'])->middleware('privilege:editar-promocion')->name('promociones.edit');
         Route::put('/{promocion}', [PromocionController::class, 'update'])->middleware('privilege:actualizar-promocion')->name('promociones.update');
-        Route::get('/{promocion}/destroy', [PromocionController::class, 'destroy'])->middleware('privilege:eliminar-promocion')->name('promociones.destroy');
+        Route::post('/{promocion}/destroy', [PromocionController::class, 'destroy'])->middleware('privilege:eliminar-promocion')->name('promociones.destroy');
     });
 
     Route::prefix('clientes')->group(function () {
@@ -107,7 +107,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{cliente}/edit', [ClienteController::class, 'edit'])->middleware('privilege:editar-cliente')->name('clientes.edit');
         Route::get('/{cliente}/canjes', [HistorialController::class, 'index'])->middleware('privilege:canjear-puntos-cliente')->name('clientes.canjes');
         Route::put('/{cliente}', [ClienteController::class, 'update'])->middleware('privilege:actualizar-cliente')->name('clientes.update');
-        Route::get('/{cliente}/destroy', [ClienteController::class, 'destroy'])->middleware('privilege:eliminar-cliente')->name('clientes.destroy');
+        Route::post('/{cliente}/destroy', [ClienteController::class, 'destroy'])->middleware('privilege:eliminar-cliente')->name('clientes.destroy');
     });
 
     Route::prefix('canjes')->group(function () {
@@ -116,7 +116,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [CanjePuntoController::class, 'store'])->middleware('privilege:guardar-canje')->name('canjes.store');
         Route::get('/{canje}/edit', [CanjePuntoController::class, 'edit'])->middleware('privilege:editar-canje')->name('canjes.edit');
         Route::put('/{canje}', [CanjePuntoController::class, 'update'])->middleware('privilege:actualizar-canje')->name('canjes.update');
-        Route::get('/{canje}/toggle', [CanjePuntoController::class, 'toggle'])->middleware('privilege:activar-desactivar-canje')->name('canjes.toggle');
+        Route::post('/{canje}/toggle', [CanjePuntoController::class, 'toggle'])->middleware('privilege:activar-desactivar-canje')->name('canjes.toggle');
     });
 
     Route::prefix('categorias')->group(function () {
@@ -126,7 +126,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{categoria}/show', [CategoriaController::class, 'show'])->middleware('privilege:ver-detalle-categoria')->name('categorias.show');
         Route::get('/{categoria}/edit', [CategoriaController::class, 'edit'])->middleware('privilege:editar-categoria')->name('categorias.edit');
         Route::put('/{categoria}', [CategoriaController::class, 'update'])->middleware('privilege:actualizar-categoria')->name('categorias.update');
-        Route::get('/{categoria}/destroy', [CategoriaController::class, 'destroy'])->middleware('privilege:eliminar-categoria')->name('categorias.destroy');
+        Route::post('/{categoria}/destroy', [CategoriaController::class, 'destroy'])->middleware('privilege:eliminar-categoria')->name('categorias.destroy');
     });
 
     Route::prefix('productos')->group(function () {
@@ -137,7 +137,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{producto}/edit', [ProductoController::class, 'edit'])->middleware('privilege:editar-producto')->name('productos.edit');
         Route::put('/{producto}', [ProductoController::class, 'update'])->middleware('privilege:actualizar-producto')->name('productos.update');
         Route::put('/{producto}/inventario', [ProductoController::class, 'updateInventario'])->middleware('privilege:actualizar-producto')->name('productos.inventario.update');
-        Route::get('/{producto}/destroy', [ProductoController::class, 'destroy'])->middleware('privilege:eliminar-producto')->name('productos.destroy');
+        Route::post('/{producto}/destroy', [ProductoController::class, 'destroy'])->middleware('privilege:eliminar-producto')->name('productos.destroy');
     });
 
     Route::prefix('ventas')->group(function () {

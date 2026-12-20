@@ -70,14 +70,16 @@
                             <flux:icon name="pencil-square" />
                         </a>
 
-                        <a href="{{ route('canjes.toggle', $canje->id) }}"
-                           data-confirm="¿Desea {{ $canje->estado == 1 ? 'desactivar' : 'activar' }} este canje?"
-                           data-confirm-title="{{ $canje->estado == 1 ? 'Desactivar canje' : 'Activar canje' }}"
-                           data-confirm-variant="question"
-                           data-confirm-confirm="Sí, {{ $canje->estado == 1 ? 'desactivar' : 'activar' }}"
-                           class="{{ $canje->estado == 1 ? 'module-icon-btn-red' : 'module-icon-btn-green' }}">
+                        <x-confirm-action
+                            :action="route('canjes.toggle', $canje->id)"
+                            :confirm="'¿Desea '.($canje->estado == 1 ? 'desactivar' : 'activar').' este canje?'"
+                            :confirm-title="$canje->estado == 1 ? 'Desactivar canje' : 'Activar canje'"
+                            confirm-variant="question"
+                            :confirm-confirm="'Sí, '.($canje->estado == 1 ? 'desactivar' : 'activar')"
+                            :button-class="$canje->estado == 1 ? 'module-icon-btn-red' : 'module-icon-btn-green'"
+                        >
                             <flux:icon name="{{ $canje->estado == 1 ? 'no-symbol' : 'check-circle' }}" />
-                        </a>
+                        </x-confirm-action>
                     </td>
                 </tr>
             @empty

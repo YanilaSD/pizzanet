@@ -61,14 +61,16 @@
                             <flux:icon name="pencil-square" />
                         </a>
 
-                        <a href="{{ route('roles.toggle', $rol->id) }}"
-                           data-confirm="¿Desea {{ $rol->estado == '1' ? 'desactivar' : 'activar' }} el rol {{ $rol->nombre }}?"
-                           data-confirm-title="{{ $rol->estado == '1' ? 'Desactivar rol' : 'Activar rol' }}"
-                           data-confirm-variant="question"
-                           data-confirm-confirm="Sí, {{ $rol->estado == '1' ? 'desactivar' : 'activar' }}"
-                           class="{{ $rol->estado == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green' }}">
+                        <x-confirm-action
+                            :action="route('roles.toggle', $rol->id)"
+                            :confirm="'¿Desea '.($rol->estado == '1' ? 'desactivar' : 'activar').' el rol '.$rol->nombre.'?'"
+                            :confirm-title="$rol->estado == '1' ? 'Desactivar rol' : 'Activar rol'"
+                            confirm-variant="question"
+                            :confirm-confirm="'Sí, '.($rol->estado == '1' ? 'desactivar' : 'activar')"
+                            :button-class="$rol->estado == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green'"
+                        >
                             <flux:icon name="{{ $rol->estado == '0' ? 'check-circle' : 'no-symbol' }}" />
-                        </a>
+                        </x-confirm-action>
                     </td>
                 </tr>
             @empty
