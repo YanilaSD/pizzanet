@@ -80,13 +80,14 @@
                             <flux:icon name="pencil-square" />
                         </a>
 
-                        <a href="{{ route('promociones.destroy', $promocion) }}"
-                           data-confirm=""
-                           data-confirm-title="¿Eliminar la promoción {{ $promocion->nombre }}?"
-                           data-confirm-variant="danger"
-                           class="module-icon-btn-red">
+                        <x-confirm-action
+                            :action="route('promociones.destroy', $promocion)"
+                            confirm-title="¿Eliminar la promoción {{ $promocion->nombre }}?"
+                            confirm-variant="danger"
+                            button-class="module-icon-btn-red"
+                        >
                             <flux:icon name="trash" />
-                        </a>
+                        </x-confirm-action>
                     </td>
                 </tr>
             @empty

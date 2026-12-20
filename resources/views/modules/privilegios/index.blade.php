@@ -64,14 +64,16 @@
                             <flux:icon name="pencil-square" />
                         </a>
 
-                        <a href="{{ route('privilegios.toggle', $privilegio->id) }}"
-                           data-confirm="¿Desea {{ $privilegio->estado == '1' ? 'desactivar' : 'activar' }} el privilegio {{ $privilegio->nombre }}?"
-                           data-confirm-title="{{ $privilegio->estado == '1' ? 'Desactivar privilegio' : 'Activar privilegio' }}"
-                           data-confirm-variant="question"
-                           data-confirm-confirm="Sí, {{ $privilegio->estado == '1' ? 'desactivar' : 'activar' }}"
-                           class="{{ $privilegio->estado == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green' }}">
+                        <x-confirm-action
+                            :action="route('privilegios.toggle', $privilegio->id)"
+                            :confirm="'¿Desea '.($privilegio->estado == '1' ? 'desactivar' : 'activar').' el privilegio '.$privilegio->nombre.'?'"
+                            :confirm-title="$privilegio->estado == '1' ? 'Desactivar privilegio' : 'Activar privilegio'"
+                            confirm-variant="question"
+                            :confirm-confirm="'Sí, '.($privilegio->estado == '1' ? 'desactivar' : 'activar')"
+                            :button-class="$privilegio->estado == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green'"
+                        >
                             <flux:icon name="{{ $privilegio->estado == '0' ? 'check-circle' : 'no-symbol' }}" />
-                        </a>
+                        </x-confirm-action>
 
                     </td>
 

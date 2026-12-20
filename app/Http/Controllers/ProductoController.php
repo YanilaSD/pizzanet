@@ -15,14 +15,18 @@ class ProductoController extends Controller
     {
         $productos = Producto::query()
             ->with(['categoria', 'inventario'])
-            ->when($request->search, function ($query) use ($request) {
-                return $query->where('nombre', 'like', '%' . $request->search . '%')
-                             ->orWhere('descripcion', 'like', '%' . $request->search . '%');
-            })
-            ->orderBy('estado', 'desc')
-            ->orderBy('id', 'desc')
             ->where('estado', 1)
-            ->paginate(10);
+            ->when($request->search, function ($query) use ($request) {
+                $search = $request->search;
+
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('nombre', 'like', '%'.$search.'%')
+                        ->orWhere('descripcion', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('modules.productos.index', compact('productos'));
     }

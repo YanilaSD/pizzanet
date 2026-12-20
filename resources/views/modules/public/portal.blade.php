@@ -30,9 +30,18 @@
                         <flux:input
                             label="CI del Cliente"
                             name="ci"
-                            type="number"
+                            type="text"
                             placeholder="Ingresa el CI del cliente"
                             value="{{ old('ci') }}"
+                        />
+
+                        <flux:input
+                            label="Celular"
+                            name="celular"
+                            type="text"
+                            inputmode="numeric"
+                            placeholder="Ingresa el celular registrado"
+                            value="{{ old('celular') }}"
                         />
 
                         <flux:button type="submit" color="orange" variant="primary" class="w-full">Consultar</flux:button>

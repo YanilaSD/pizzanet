@@ -12,16 +12,22 @@ class ClienteController extends Controller
     public function index(Request $request)
     {
        $clientes = Cliente::query()
-        ->when(!$request->search, function ($query) {
+        ->withSaldoPuntos()
+        ->when(! $request->search, function ($query) {
             $query->where('estado', 1);
         })
         ->when($request->search, function ($query) use ($request) {
-            return $query->where('nombre', 'like', '%' . $request->search . '%')
-                        ->orWhere('correo', 'like', '%' . $request->search . '%')
-                        ->orWhere('puntos', 'like', '%' . $request->search . '%')
-                        ->orWhere('descuento', 'like', '%' . $request->search . '%');
+            $search = $request->search;
+
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('nombre', 'like', '%'.$search.'%')
+                    ->orWhere('correo', 'like', '%'.$search.'%')
+                    ->orWhere('ci', 'like', '%'.$search.'%')
+                    ->orWhere('celular', 'like', '%'.$search.'%');
+            });
         })
-        ->paginate(10);
+        ->paginate(10)
+        ->withQueryString();
 
         return view('modules.clientes.index', compact('clientes'));
     }

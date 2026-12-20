@@ -16,7 +16,8 @@ class VentaController extends Controller
         $ventasTotal = Venta::where('estado', 1)->sum('total');
         $descuentoTotal = Venta::where('estado', 1)->sum('descuento');
         $ventasPromedio = Venta::where('estado', 1)->avg('total');
-        $ventas = Venta::where('estado', 1)
+        $ventas = Venta::with(['cliente', 'tipoPago'])
+            ->where('estado', 1)
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 

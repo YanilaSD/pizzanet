@@ -14,9 +14,11 @@ class UsuarioController extends Controller
     {
         $search = $request->input('search');
         $usuarios = User::query()
+            ->with('roles')
             ->when($search, fn($query) => $query->where('name', 'like', "%{$search}%"))
             ->orderBy('id', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('modules.usuarios.index', compact('usuarios'));
     }

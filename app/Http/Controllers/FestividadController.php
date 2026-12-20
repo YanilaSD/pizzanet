@@ -16,10 +16,15 @@ class FestividadController extends Controller
        $festividades = Festividad::query()
         ->where('estado', 1)
         ->when($request->search, function ($query) use ($request) {
-            return $query->where('nombre', 'like', '%' . $request->search . '%')
-                         ->orWhere('descripcion', 'like', '%' . $request->search . '%');
+            $search = $request->search;
+
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('nombre', 'like', '%'.$search.'%')
+                    ->orWhere('descripcion', 'like', '%'.$search.'%');
+            });
         })
-        ->paginate(10);
+        ->paginate(10)
+        ->withQueryString();
 
         return view('modules.festividades.index', compact('festividades'));
     }

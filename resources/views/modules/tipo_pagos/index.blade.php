@@ -47,22 +47,25 @@
                             <flux:icon name="pencil-square" />
                         </a>
                             
-                         <a href="{{ route('tipo_pagos.destroy', $tipo_pago) }}"
-                               data-confirm=""
-                               data-confirm-title="¿Desea dar de baja el tipo de pago {{ $tipo_pago->nombre }}?"
-                               data-confirm-variant="danger"
-                               class="module-icon-btn-red">
+                         <x-confirm-action
+                                :action="route('tipo_pagos.destroy', $tipo_pago)"
+                                confirm-title="¿Desea dar de baja el tipo de pago {{ $tipo_pago->nombre }}?"
+                                confirm-variant="danger"
+                                button-class="module-icon-btn-red"
+                            >
                                 <flux:icon name="trash" />
-                         </a>
+                         </x-confirm-action>
 
-                        <a href="{{ route('tipo_pagos.toggle', $tipo_pago) }}"
-                           data-confirm="¿Desea {{ $tipo_pago->activo == '1' ? 'desactivar' : 'activar' }} este tipo de pago?"
-                           data-confirm-title="{{ $tipo_pago->activo == '1' ? 'Desactivar tipo de pago' : 'Activar tipo de pago' }}"
-                           data-confirm-variant="question"
-                           data-confirm-confirm="Sí, {{ $tipo_pago->activo == '1' ? 'desactivar' : 'activar' }}"
-                           class="{{ $tipo_pago->activo == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green' }}">
+                        <x-confirm-action
+                            :action="route('tipo_pagos.toggle', $tipo_pago)"
+                            :confirm="'¿Desea '.($tipo_pago->activo == '1' ? 'desactivar' : 'activar').' este tipo de pago?'"
+                            :confirm-title="$tipo_pago->activo == '1' ? 'Desactivar tipo de pago' : 'Activar tipo de pago'"
+                            confirm-variant="question"
+                            :confirm-confirm="'Sí, '.($tipo_pago->activo == '1' ? 'desactivar' : 'activar')"
+                            :button-class="$tipo_pago->activo == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green'"
+                        >
                             <flux:icon name="{{ $tipo_pago->activo == '0' ? 'check-circle' : 'no-symbol' }}" />
-                        </a>
+                        </x-confirm-action>
                     </td>
                 </tr>
             @empty
