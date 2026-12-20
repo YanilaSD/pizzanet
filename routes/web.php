@@ -18,6 +18,7 @@ use App\Http\Controllers\RolController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\CanjePuntoController;
 use App\Http\Controllers\HistorialController;
+use App\Http\Controllers\BitacoraController;
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
@@ -148,6 +149,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/usuarios/pdf', [ReporteController::class, 'usuariosPDF'])->middleware('privilege:exportar-usuarios-pdf')->name('reportes.usuarios.pdf');
         Route::get('/producto', [ReporteController::class, 'productos'])->middleware('privilege:reporte-productos')->name('reportes.productos');
         Route::get('/productos/pdf', [ReporteController::class, 'productosPDF'])->middleware('privilege:exportar-productos-pdf')->name('reportes.productos.pdf');
+    });
+
+    Route::prefix('bitacora')->group(function () {
+        Route::get('/', [BitacoraController::class, 'index'])->middleware('privilege:ver-bitacora')->name('bitacora.index');
     });
 
 

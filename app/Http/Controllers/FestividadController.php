@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Festividad;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
+use App\Services\BitacoraService;
 
 class FestividadController extends Controller
 {
@@ -21,6 +22,8 @@ class FestividadController extends Controller
         })
         ->paginate(10);
 
+        BitacoraService::consultar('Consultó el listado de festividades', 'festividades');
+
         return view('modules.festividades.index', compact('festividades'));
     }
 
@@ -29,6 +32,7 @@ class FestividadController extends Controller
      */
     public function create()
     {
+        BitacoraService::consultar('Abrió el formulario para crear festividad', 'festividades');
         return view('modules.festividades.create');
     }
 
@@ -60,10 +64,12 @@ class FestividadController extends Controller
             'descripcion.max'      => 'La descripción no puede tener más de 255 caracteres.',
         ]);
 
-        Festividad::create([
+        $festividad = Festividad::create([
             'nombre' => $request->nombre,
             'descripcion' => $request->descripcion,
         ]);
+
+        BitacoraService::registrar('crear', 'Creó la festividad '.$festividad->nombre, 'festividades');
 
         return redirect()->route('festividades.index')->with('success', 'Festividad creada con éxito.');
     }
@@ -81,6 +87,7 @@ class FestividadController extends Controller
      */
     public function edit(Festividad $festividad)
     {
+        BitacoraService::consultar('Abrió el formulario para editar la festividad '.$festividad->nombre, 'festividades');
         return view('modules.festividades.edit', compact('festividad'));
     }
 
@@ -118,6 +125,8 @@ class FestividadController extends Controller
             'descripcion' => $request->descripcion,
         ]);
 
+        BitacoraService::registrar('actualizar', 'Actualizó la festividad '.$festividad->nombre, 'festividades');
+
         return redirect()->route('festividades.index')->with('success', 'Festividad actualizada con éxito.');
 
     }
@@ -128,6 +137,8 @@ class FestividadController extends Controller
     public function destroy(Festividad $festividad)
     {
         $festividad->update(['estado' => 0]);
+
+        BitacoraService::registrar('eliminar', 'Eliminó la festividad '.$festividad->nombre, 'festividades');
 
         return redirect()->route('festividades.index')->with('success', 'Festividad eliminada.');
     }

@@ -6,6 +6,7 @@ use App\Models\Promocion;
 use App\Models\Festividad;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
+use App\Services\BitacoraService;
 
 class PromocionController extends Controller
 {
@@ -28,6 +29,8 @@ class PromocionController extends Controller
         ->paginate(10)
         ->withQueryString();
 
+        BitacoraService::consultar('Consultó el listado de promociones', 'promociones');
+
         return view('modules.promociones.index', compact('promociones'));
     }
 
@@ -35,6 +38,7 @@ class PromocionController extends Controller
     public function create()
     {
         $festividades = Festividad::where('estado', 1)->get();
+        BitacoraService::consultar('Abrió el formulario para crear promoción', 'promociones');
         return view('modules.promociones.create', compact('festividades'));
     }
 
@@ -119,7 +123,7 @@ class PromocionController extends Controller
             'festividad_id.exists' => 'La festividad seleccionada no es válida.',
         ]);
 
-        Promocion::create([
+        $promocion = Promocion::create([
             'nombre' => $request->nombre,
             'descuento' => $request->descuento,
             'fecha_inicio' => $request->fecha_inicio,
@@ -133,6 +137,8 @@ class PromocionController extends Controller
             ),
         ]);
 
+        BitacoraService::registrar('crear', 'Creó la promoción '.$promocion->nombre, 'promociones');
+
         return redirect()->route('promociones.index')->with('success', 'Promoción creada exitosamente');
     }
 
@@ -141,6 +147,7 @@ class PromocionController extends Controller
     {
         $promocion = Promocion::findOrFail($id);
         $festividades = Festividad::where('estado', 1)->get();
+        BitacoraService::consultar('Abrió el formulario para editar la promoción '.$promocion->nombre, 'promociones');
         return view('modules.promociones.edit', compact('promocion', 'festividades'));
     }
 
@@ -245,12 +252,15 @@ class PromocionController extends Controller
         ]);
 
 
+        BitacoraService::registrar('actualizar', 'Actualizó la promoción '.$promocion->nombre, 'promociones');
+
         return redirect()->route('promociones.index')->with('success', 'Promoción actualizada con éxito');
     }
 
     public function destroy(Promocion $promocion)
     {
         $promocion->update(['estado' => Promocion::ESTADO_BAJA]);
+        BitacoraService::registrar('eliminar', 'Eliminó la promoción '.$promocion->nombre, 'promociones');
         return redirect()->route('promociones.index')->with('success', 'Promocion eliminada');
     }
 }

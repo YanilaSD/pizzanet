@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Component;
+use App\Services\BitacoraService;
 
 new class extends Component {
     public string $current_password = '';
@@ -30,6 +31,8 @@ new class extends Component {
         Auth::user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        BitacoraService::registrar('actualizar', 'Actualizó su contraseña', 'settings');
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

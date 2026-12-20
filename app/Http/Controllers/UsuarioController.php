@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Rol;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use App\Services\BitacoraService;
 
 class UsuarioController extends Controller
 {
@@ -18,12 +19,15 @@ class UsuarioController extends Controller
             ->orderBy('id', 'desc')
             ->paginate(10);
 
+        BitacoraService::consultar('Consultó el listado de usuarios', 'usuarios');
+
         return view('modules.usuarios.index', compact('usuarios'));
     }
 
     public function create()
     {
         $roles = Rol::where('estado', 1)->get();
+        BitacoraService::consultar('Abrió el formulario para crear usuario', 'usuarios');
         return view('modules.usuarios.create', compact('roles'));
     }
 
@@ -62,6 +66,8 @@ class UsuarioController extends Controller
             $usuario->roles()->sync($request->roles);
         }
 
+        BitacoraService::registrar('crear', 'Creó el usuario '.$usuario->name, 'usuarios');
+
         return redirect()
             ->route('usuarios.index')
             ->with('success', 'Usuario creado correctamente.');
@@ -72,6 +78,8 @@ class UsuarioController extends Controller
         $usuario = User::findOrFail($id);
         $roles = Rol::where('estado', 1)->get();
         $rolesAsignados = $usuario->roles()->pluck('roles.id')->toArray();
+
+        BitacoraService::consultar('Abrió el formulario para editar el usuario '.$usuario->name, 'usuarios');
 
         return view('modules.usuarios.edit', compact('usuario', 'roles', 'rolesAsignados'));
     }
@@ -104,6 +112,8 @@ class UsuarioController extends Controller
 
         $usuario->roles()->sync($request->roles ?? []);
 
+        BitacoraService::registrar('actualizar', 'Actualizó el usuario '.$usuario->name, 'usuarios');
+
         return redirect()
             ->route('usuarios.index')
             ->with('success', 'Usuario actualizado correctamente.');
@@ -118,6 +128,9 @@ class UsuarioController extends Controller
         $usuario->estado = $usuario->estado == '1' ? '0' : '1';
         $usuario->update();
 
+        $estado = $usuario->estado == '1' ? 'activó' : 'desactivó';
+        BitacoraService::registrar('activar-desactivar', ucfirst($estado).' el usuario '.$usuario->name, 'usuarios');
+
         return redirect()->route('usuarios.index')->with('success', 'Estado actualizado correctamente.');
     }
 
@@ -126,6 +139,8 @@ class UsuarioController extends Controller
         $usuario = User::findOrFail($id);
         $usuario->password = Hash::make(12345678);
         $usuario->update();
+
+        BitacoraService::registrar('resetear-contrasena', 'Reseteó la contraseña del usuario '.$usuario->name, 'usuarios');
 
         return redirect()->route('usuarios.index')->with('success', 'Password reseteado correctamente. Su nueva contraseña es: 12345678.');
     }
@@ -137,6 +152,8 @@ class UsuarioController extends Controller
         $usuario->two_factor_recovery_codes = null;
         $usuario->two_factor_confirmed_at = null;
         $usuario->update();
+
+        BitacoraService::registrar('resetear-2fa', 'Reseteó el doble factor del usuario '.$usuario->name, 'usuarios');
 
         return redirect()->route('usuarios.index')->with('success', 'Doble factor resetado.');
     }

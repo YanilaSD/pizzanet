@@ -9,12 +9,15 @@ use App\Models\HistorialCanje;
 use App\Models\Producto;
 use App\Models\Promocion;
 use Carbon\Carbon;
+use App\Services\BitacoraService;
 
 class DashboardController extends Controller
 {
     // Totales
     public function index()
     {
+        BitacoraService::consultar('Consultó el dashboard', 'dashboard');
+
         return view('dashboard');
     }
 

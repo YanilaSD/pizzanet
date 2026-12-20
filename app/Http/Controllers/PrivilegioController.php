@@ -6,6 +6,7 @@ use App\Models\Privilegio;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Services\BitacoraService;
 
 class PrivilegioController extends Controller
 {
@@ -26,11 +27,14 @@ class PrivilegioController extends Controller
                             ->paginate(10)
                             ->withQueryString();
 
+        BitacoraService::consultar('Consultó el listado de privilegios', 'privilegios');
+
         return view('modules.privilegios.index', compact('privilegios'));
     }
 
     public function create()
     {
+        BitacoraService::consultar('Abrió el formulario para crear privilegio', 'privilegios');
         return view('modules.privilegios.create');
     }
 
@@ -76,12 +80,14 @@ class PrivilegioController extends Controller
             'descripcion.max' => 'La Descripción no debe exceder los 255 caracteres.',
         ]);
 
-        Privilegio::create([
+        $privilegio = Privilegio::create([
             'nombre' => $request->nombre,
             'slug' => $request->slug,
             'descripcion' => $request->descripcion,
             'estado' => 1,
         ]);
+
+        BitacoraService::registrar('crear', 'Creó el privilegio '.$privilegio->nombre, 'privilegios');
 
         return redirect()->route('privilegios.index')->with('success', 'Privilegio creado correctamente.');
     }
@@ -89,6 +95,7 @@ class PrivilegioController extends Controller
 
     public function edit(Privilegio $privilegio)
     {
+        BitacoraService::consultar('Abrió el formulario para editar el privilegio '.$privilegio->nombre, 'privilegios');
         return view('modules.privilegios.edit', compact('privilegio'));
     }
 
@@ -139,6 +146,8 @@ class PrivilegioController extends Controller
             'descripcion' => $request->descripcion,
         ]);
 
+        BitacoraService::registrar('actualizar', 'Actualizó el privilegio '.$privilegio->nombre, 'privilegios');
+
         return redirect()->route('privilegios.index')->with('success', 'Privilegio actualizado correctamente.');
     }
 
@@ -147,6 +156,9 @@ class PrivilegioController extends Controller
         $privilegio = Privilegio::findOrFail($id);
         $privilegio->estado = $privilegio->estado == 1 ? 0 : 1;
         $privilegio->save();
+
+        $estado = $privilegio->estado == 1 ? 'activó' : 'desactivó';
+        BitacoraService::registrar('activar-desactivar', ucfirst($estado).' el privilegio '.$privilegio->nombre, 'privilegios');
 
         return redirect()->back()->with('success', 'Estado actualizado correctamente.');
     }

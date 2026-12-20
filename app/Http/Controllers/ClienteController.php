@@ -6,6 +6,7 @@ use App\Models\Cliente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Services\BitacoraService;
 
 class ClienteController extends Controller
 {
@@ -23,11 +24,14 @@ class ClienteController extends Controller
         })
         ->paginate(10);
 
+        BitacoraService::consultar('Consultó el listado de clientes', 'clientes');
+
         return view('modules.clientes.index', compact('clientes'));
     }
 
     public function create()
     {
+        BitacoraService::consultar('Abrió el formulario para crear cliente', 'clientes');
         return view('modules.clientes.create');
     }
 
@@ -69,7 +73,7 @@ class ClienteController extends Controller
             'correo.unique' => 'Este correo ya está registrado.',
         ]);
 
-        Cliente::create([
+        $cliente = Cliente::create([
             'nombre' => Str::upper($request->nombre),
             'correo' => Str::lower($request->correo),
             'ci' => $request->ci,
@@ -77,11 +81,14 @@ class ClienteController extends Controller
             'estado' => 1
         ]);
 
+        BitacoraService::registrar('crear', 'Creó el cliente '.$cliente->nombre, 'clientes');
+
         return redirect()->route('clientes.index')->with('success', 'Cliente creado exitosamente');
     }
 
     public function edit(Cliente $cliente)
     {
+        BitacoraService::consultar('Abrió el formulario para editar el cliente '.$cliente->nombre, 'clientes');
         return view('modules.clientes.edit', compact('cliente'));
     }
 
@@ -140,6 +147,8 @@ class ClienteController extends Controller
             'celular' => $request->celular,
         ]);
 
+        BitacoraService::registrar('actualizar', 'Actualizó el cliente '.$cliente->nombre, 'clientes');
+
         return redirect()->route('clientes.index')->with('success', 'Cliente actualizado correctamente.');
 
     }
@@ -149,6 +158,8 @@ class ClienteController extends Controller
         $cliente->update([
             'estado' => 0,
         ]);
+
+        BitacoraService::registrar('eliminar', 'Eliminó el cliente '.$cliente->nombre, 'clientes');
 
         return redirect()->route('clientes.index')->with('success', 'Cliente eliminado correctamente.');
     }
