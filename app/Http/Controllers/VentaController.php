@@ -7,6 +7,7 @@ use App\Models\Producto;
 use App\Models\Venta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
+use App\Services\BitacoraService;
 
 class VentaController extends Controller
 {
@@ -19,6 +20,8 @@ class VentaController extends Controller
         $ventas = Venta::where('estado', 1)
             ->orderBy('created_at', 'desc')
             ->paginate(10);
+
+        BitacoraService::consultar('Consultó el listado de ventas', 'ventas');
 
         return view('modules.ventas.index', compact(
             'ventas',
@@ -59,6 +62,8 @@ class VentaController extends Controller
 
             session(['cliente' => $cliente->toArray()]);
 
+            BitacoraService::consultar('Inició una venta sin cliente identificado', 'ventas');
+
             return redirect()->route('ventas.create');
         }
 
@@ -74,6 +79,8 @@ class VentaController extends Controller
         }
 
         session(['cliente' => $cliente->toArray()]);
+
+        BitacoraService::consultar('Buscó el cliente con CI '.$cliente->ci.' para una venta', 'ventas');
 
         return redirect()->route('ventas.create');
     }
@@ -97,12 +104,16 @@ class VentaController extends Controller
 
         $cliente = Session::get('cliente');
 
+        BitacoraService::consultar('Abrió el formulario para crear venta', 'ventas');
+
         return view('modules.ventas.create', compact('productos', 'cliente'));
     }
 
     public function show(Venta $venta)
     {
         $venta->load(['cliente', 'tipoPago', 'promocion', 'detalleVentas.producto']);
+
+        BitacoraService::consultar('Consultó el detalle de la venta #'.$venta->id, 'ventas');
 
         return view('modules.ventas.show', compact('venta'));
     }
@@ -111,6 +122,8 @@ class VentaController extends Controller
     {
         $venta->estado = 0;
         $venta->save();
+
+        BitacoraService::registrar('eliminar', 'Dio de baja la venta #'.$venta->id, 'ventas');
 
         session()->flash(
             'ventas',

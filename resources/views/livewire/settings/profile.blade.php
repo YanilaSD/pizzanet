@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
 use Livewire\Volt\Component;
+use App\Services\BitacoraService;
 
 new class extends Component {
     public string $name = '';
@@ -46,6 +47,8 @@ new class extends Component {
         }
 
         $user->save();
+
+        BitacoraService::registrar('actualizar', 'Actualizó su perfil', 'settings');
 
         $this->dispatch('profile-updated', name: $user->name);
     }

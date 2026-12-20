@@ -6,6 +6,7 @@ use App\Models\CanjePunto;
 use App\Models\Cliente;
 use App\Models\HistorialCanje;
 use Illuminate\Http\Request;
+use App\Services\BitacoraService;
 
 class HistorialController extends Controller
 {
@@ -17,6 +18,8 @@ class HistorialController extends Controller
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
+
+        BitacoraService::consultar('Consultó el historial de canjes del cliente '.$cliente->nombre, 'clientes');
 
         return view('modules.clientes.canjes', compact('cliente', 'canjes'));
     }
@@ -36,6 +39,12 @@ class HistorialController extends Controller
             'fecha'        => now(),
             'estado'       => 1,
         ]);
+
+        BitacoraService::registrar(
+            'canjear',
+            'Canjeó '.$descuento->puntos.' puntos del cliente '.$cliente->nombre,
+            'clientes'
+        );
 
         return back()->with([
             'descuento_aplicado' => $descuento->descuento,

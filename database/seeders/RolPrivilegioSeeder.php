@@ -107,6 +107,7 @@ class RolPrivilegioSeeder extends Seeder
             ['nombre' => 'Editar canje', 'slug' => 'editar-canje', 'descripcion' => 'Formulario para editar canje'],
             ['nombre' => 'Actualizar canje', 'slug' => 'actualizar-canje', 'descripcion' => 'Actualizar canje'],
             ['nombre' => 'Activar/Desactivar canje', 'slug' => 'activar-desactivar-canje', 'descripcion' => 'Cambiar estado del canje'],
+            ['nombre' => 'Ver bitácora', 'slug' => 'ver-bitacora', 'descripcion' => 'Ver el registro de acciones de los usuarios'],
         ];
 
         foreach ($privilegios as $privilegio) {

@@ -8,6 +8,7 @@ use App\Models\Inventario;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+use App\Services\BitacoraService;
 
 class ProductoController extends Controller
 {
@@ -24,12 +25,15 @@ class ProductoController extends Controller
             ->where('estado', 1)
             ->paginate(10);
 
+        BitacoraService::consultar('Consultó el listado de productos', 'productos');
+
         return view('modules.productos.index', compact('productos'));
     }
 
     public function create()
     {
         $categorias = Categoria::where('estado', 1)->get();
+        BitacoraService::consultar('Abrió el formulario para crear producto', 'productos');
         return view('modules.productos.create', compact('categorias'));
     }
 
@@ -96,7 +100,7 @@ class ProductoController extends Controller
             $imagen = $request->file('imagen')->store('productos', 'public');
         }
 
-        Producto::create([
+        $producto = Producto::create([
             'categoria_id' => $request->categoria_id,
             'nombre' => $request->nombre,
             'descripcion' => $request->descripcion,
@@ -105,12 +109,15 @@ class ProductoController extends Controller
             'estado' => 1,
         ]);
 
+        BitacoraService::registrar('crear', 'Creó el producto '.$producto->nombre, 'productos');
+
         return redirect()->route('productos.index')->with('success', 'Producto creado exitosamente.');
     }
 
     public function edit(Producto $producto)
     {
         $categorias = Categoria::all();
+        BitacoraService::consultar('Abrió el formulario para editar el producto '.$producto->nombre, 'productos');
         return view('modules.productos.edit', compact('producto', 'categorias'));
     }
 
@@ -186,6 +193,8 @@ class ProductoController extends Controller
             'imagen' => $imagen,
         ]);
 
+        BitacoraService::registrar('actualizar', 'Actualizó el producto '.$producto->nombre, 'productos');
+
         return redirect()->route('productos.index')->with('success', 'Producto actualizado exitosamente.');
     }
 
@@ -212,6 +221,12 @@ class ProductoController extends Controller
             Producto::find($producto->id)->update(['estado' => 0]);
         }
 
+        BitacoraService::registrar(
+            'actualizar-inventario',
+            'Actualizó el inventario del producto '.$producto->nombre.' a '.$request->cantidad,
+            'productos'
+        );
+
         return redirect()->route('productos.index')->with('success', 'Inventario actualizado exitosamente.');
     }
 
@@ -220,6 +235,8 @@ class ProductoController extends Controller
         $producto->update([
             'estado' => 0,
         ]);
+
+        BitacoraService::registrar('eliminar', 'Eliminó el producto '.$producto->nombre, 'productos');
 
         return redirect()->route('productos.index')->with('success', 'Producto eliminado correctamente.');
     }

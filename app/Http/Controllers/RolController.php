@@ -6,6 +6,7 @@ use App\Models\Rol;
 use App\Models\Privilegio;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Services\BitacoraService;
 
 class RolController extends Controller
 {
@@ -17,6 +18,8 @@ class RolController extends Controller
             ->when($search, fn($query) => $query->where('nombre', 'like', "%{$search}%"))
             ->orderBy('id', 'desc')
             ->paginate(10);
+
+        BitacoraService::consultar('Consultó el listado de roles', 'roles');
 
         return view('modules.roles.index', compact('roles'));
     }
@@ -31,6 +34,7 @@ class RolController extends Controller
             ];
         });
 
+        BitacoraService::consultar('Abrió el formulario para crear rol', 'roles');
         return view('modules.roles.create', compact('privilegiosOptions'));
     }
 
@@ -71,12 +75,15 @@ class RolController extends Controller
 
         $rol->privilegios()->sync($request->privilegios);
 
+        BitacoraService::registrar('crear', 'Creó el rol '.$rol->nombre, 'roles');
+
         return redirect()->route('roles.index')->with('success', 'Rol creado correctamente.');
     }
 
     public function show(Rol $rol)
     {
         $rol->load('privilegios');
+        BitacoraService::consultar('Consultó el detalle del rol '.$rol->nombre, 'roles');
         return view('modules.roles.show', compact('rol'));
     }
 
@@ -89,6 +96,7 @@ class RolController extends Controller
 
         $privilegiosAsignados = $rol->privilegios()->pluck('privilegios.id')->toArray();
 
+        BitacoraService::consultar('Abrió el formulario para editar el rol '.$rol->nombre, 'roles');
         return view('modules.roles.edit', compact('rol', 'privilegiosOptions', 'privilegiosAsignados'));
     }
 
@@ -128,6 +136,8 @@ class RolController extends Controller
 
         $rol->privilegios()->sync($request->input('privilegios', []));
 
+        BitacoraService::registrar('actualizar', 'Actualizó el rol '.$rol->nombre, 'roles');
+
         return redirect()->route('roles.index')->with('success', 'Rol actualizado correctamente.');
     }
 
@@ -136,6 +146,9 @@ class RolController extends Controller
     {
         $rol->estado = $rol->estado == '1' ? '0' : '1';
         $rol->save();
+
+        $estado = $rol->estado == '1' ? 'activó' : 'desactivó';
+        BitacoraService::registrar('activar-desactivar', ucfirst($estado).' el rol '.$rol->nombre, 'roles');
 
         return redirect()->route('roles.index')->with('success', 'Estado actualizado correctamente.');
     }

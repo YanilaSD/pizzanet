@@ -70,6 +70,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Rol::class, 'usuario_rol', 'usuario_id', 'rol_id');
     }
 
+    public function bitacoras()
+    {
+        return $this->hasMany(Bitacora::class, 'usuario_id');
+    }
+
     public function hasPrivilege(string $privilegioNombre): bool
     {
         foreach ($this->roles as $rol) {

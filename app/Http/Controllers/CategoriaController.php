@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
+use App\Services\BitacoraService;
 
 class CategoriaController extends Controller
 {
@@ -14,6 +15,7 @@ class CategoriaController extends Controller
     public function index()
     {
          $categorias = Categoria::where('estado', '1')->paginate(10);
+        BitacoraService::consultar('Consultó el listado de categorías', 'categorias');
         return view('modules.categorias.index', compact('categorias'));
     }
 
@@ -22,6 +24,7 @@ class CategoriaController extends Controller
      */
     public function create()
     {
+         BitacoraService::consultar('Abrió el formulario para crear categoría', 'categorias');
          return view('modules.categorias.create');
     }
 
@@ -44,7 +47,8 @@ class CategoriaController extends Controller
             'nombre.unique' => 'Ya se registro una categoría con ese nombre antes. Contactese con el administrador de sistema',
         ]);
 
-        Categoria::create($request->only('nombre', 'descripcion'));
+        $categoria = Categoria::create($request->only('nombre', 'descripcion'));
+        BitacoraService::registrar('crear', 'Creó la categoría '.$categoria->nombre, 'categorias');
         return redirect()->route('categorias.index')->with('success', 'Categoria creada exitosamente');
     }
     /**
@@ -52,6 +56,7 @@ class CategoriaController extends Controller
      */
     public function edit(Categoria $categoria)
     {
+        BitacoraService::consultar('Abrió el formulario para editar la categoría '.$categoria->nombre, 'categorias');
         return view('modules.categorias.edit', compact('categoria'));
     }
 
@@ -75,6 +80,7 @@ class CategoriaController extends Controller
         ]);
 
         $categoria->update($request->only('nombre', 'descripcion'));
+        BitacoraService::registrar('actualizar', 'Actualizó la categoría '.$categoria->nombre, 'categorias');
         return redirect()->route('categorias.index')->with('success', 'Categoria actualizada exitosamente');
     }
 
@@ -84,6 +90,7 @@ class CategoriaController extends Controller
     public function destroy(Categoria $categoria)
     {
         $categoria->update(['estado' => 0]);
+        BitacoraService::registrar('eliminar', 'Eliminó la categoría '.$categoria->nombre, 'categorias');
         return redirect()->route('categorias.index')->with('success', 'Categoria eliminada');
     }
 }

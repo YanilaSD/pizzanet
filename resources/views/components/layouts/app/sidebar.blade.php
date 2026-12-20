@@ -93,6 +93,13 @@
                 "current" => request()->routeIs("privilegios.*"),
                 "privilege" => "ver-privilegios",
             ],
+            [
+                "name" => "Bitácora",
+                "icon" => "clipboard-document-list",
+                "route" => route("bitacora.index"),
+                "current" => request()->routeIs("bitacora.*"),
+                "privilege" => "ver-bitacora",
+            ],
         ],
 
         "Reporteria" => [

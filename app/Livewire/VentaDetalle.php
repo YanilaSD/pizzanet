@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use App\Services\BitacoraService;
 
 class VentaDetalle extends Component
 {
@@ -390,6 +391,12 @@ class VentaDetalle extends Component
 
             return;
         }
+
+        BitacoraService::registrar(
+            'crear',
+            'Confirmó la venta #'.$venta->id.' por un total de '.$venta->total,
+            'ventas'
+        );
 
         $cliente = $clienteSession
             ? Cliente::find($clienteSession['id'])

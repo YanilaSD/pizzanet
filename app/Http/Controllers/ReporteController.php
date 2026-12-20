@@ -8,11 +8,14 @@ use App\Models\TipoPago;
 use App\Models\User;
 use App\Models\Producto;
 use PDF;
+use App\Services\BitacoraService;
 
 class ReporteController extends Controller
 {
     public function index()
     {
+        BitacoraService::consultar('Consultó el módulo de reportes', 'reportes');
+
         return view('modules.reportes.index');
     }
 
@@ -22,6 +25,8 @@ class ReporteController extends Controller
         ['total' => $total, 'descuentos' => $descuentos] = $this->ventasTotales($ventas);
 
         $tipoPagos = TipoPago::where('estado', 1)->orderBy('nombre')->get();
+
+        BitacoraService::consultar('Consultó el reporte de ventas', 'reportes');
 
         return view('modules.reportes.ventas', compact('ventas', 'total', 'descuentos', 'tipoPagos'));
     }
@@ -48,6 +53,8 @@ class ReporteController extends Controller
         ];
 
         $pdf = PDF::loadView('modules.reportes.pdf.ventas', $data);
+
+        BitacoraService::registrar('exportar', 'Exportó el reporte de ventas a PDF', 'reportes');
 
         return $pdf->download('reporte-ventas.pdf');
     }
@@ -104,6 +111,8 @@ class ReporteController extends Controller
         $activos = $usuarios->where('estado', 1)->count();
         $inactivos = $usuarios->where('estado', 0)->count();
 
+        BitacoraService::consultar('Consultó el reporte de usuarios', 'reportes');
+
         return view('modules.reportes.usuarios', compact(
             'usuarios',
             'total',
@@ -136,6 +145,8 @@ class ReporteController extends Controller
 
         $pdf = PDF::loadView('modules.reportes.pdf.usuarios', $data);
 
+        BitacoraService::registrar('exportar', 'Exportó el reporte de usuarios a PDF', 'reportes');
+
         return $pdf->download('reporte-usuarios.pdf');
     }
     public function productos(Request $request)
@@ -161,6 +172,8 @@ class ReporteController extends Controller
     $total = $productos->count();
     $activos = $productos->where('estado', 1)->count();
     $inactivos = $productos->where('estado', 0)->count();
+
+    BitacoraService::consultar('Consultó el reporte de productos', 'reportes');
 
     return view('modules.reportes.productos', compact(
         'productos',
@@ -206,6 +219,8 @@ public function productosPDF(Request $request)
     ];
 
     $pdf = PDF::loadView('modules.reportes.pdf.productos', $data);
+
+    BitacoraService::registrar('exportar', 'Exportó el reporte de productos a PDF', 'reportes');
 
     return $pdf->download('reporte-productos.pdf');
 }

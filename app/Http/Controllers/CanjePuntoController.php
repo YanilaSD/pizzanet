@@ -6,6 +6,7 @@ use App\Models\CanjePunto;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use App\Services\BitacoraService;
 
 class CanjePuntoController extends Controller
 {
@@ -25,11 +26,14 @@ class CanjePuntoController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        BitacoraService::consultar('Consultó el listado de canjes', 'canjes');
+
         return view('modules.canjes.index', compact('canjes'));
     }
 
     public function create()
     {
+        BitacoraService::consultar('Abrió el formulario para crear canje', 'canjes');
         return view('modules.canjes.create');
     }
 
@@ -85,7 +89,7 @@ class CanjePuntoController extends Controller
 
         CanjePunto::where('estado', 1)->update(['estado' => 0]);
 
-        CanjePunto::create([
+        $canje = CanjePunto::create([
             'nombre' => $validated['nombre'],
             'descripcion' => $validated['descripcion'],
             'puntos' => $validated['puntos'],
@@ -93,11 +97,14 @@ class CanjePuntoController extends Controller
             'estado' => 1,
         ]);
 
+        BitacoraService::registrar('crear', 'Creó el canje '.$canje->nombre, 'canjes');
+
         return redirect()->route('canjes.index')->with('success', 'Canje creado y activado exitosamente.');
     }
 
     public function edit(CanjePunto $canje)
     {
+        BitacoraService::consultar('Abrió el formulario para editar el canje '.$canje->nombre, 'canjes');
         return view('modules.canjes.edit', compact('canje'));
     }
 
@@ -153,6 +160,8 @@ class CanjePuntoController extends Controller
 
         $canje->update($validated);
 
+        BitacoraService::registrar('actualizar', 'Actualizó el canje '.$canje->nombre, 'canjes');
+
         return redirect()->route('canjes.index')->with('success', 'Canje actualizado correctamente.');
     }
 
@@ -174,6 +183,9 @@ class CanjePuntoController extends Controller
                 $canje->update(['estado' => 1]);
             });
         }
+
+        $estado = $canje->fresh()->estado == 1 ? 'activó' : 'desactivó';
+        BitacoraService::registrar('activar-desactivar', ucfirst($estado).' el canje '.$canje->nombre, 'canjes');
 
         return redirect()
             ->route('canjes.index')
