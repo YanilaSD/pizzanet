@@ -32,8 +32,20 @@ class Cliente extends Model
         return $this->hasMany(HistorialCanje::class);
     }
 
+    public function scopeWithSaldoPuntos($query)
+    {
+        return $query
+            ->withSum(['ventas as puntos_ganados' => fn ($ventas) => $ventas->where('estado', 1)], 'puntos')
+            ->withSum(['historialCanjes as puntos_canjeados' => fn ($canjes) => $canjes->where('estado', 1)], 'puntos');
+    }
+
     public function getSaldoPuntosAttribute(): int
     {
+        if (array_key_exists('puntos_ganados', $this->attributes)) {
+            return (int) ($this->attributes['puntos_ganados'] ?? 0)
+                - (int) ($this->attributes['puntos_canjeados'] ?? 0);
+        }
+
         $ganados = $this->ventas()->where('estado', 1)->sum('puntos');
         $canjeados = $this->historialCanjes()->where('estado', 1)->sum('puntos');
 

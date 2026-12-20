@@ -99,13 +99,14 @@
                                 <flux:icon name="pencil-square" />
                             </a>
 
-                             <a href="{{ route('productos.destroy', $producto) }}"
-                                   data-confirm=""
-                                   data-confirm-title="¿Eliminar el producto {{ $producto->nombre }}?"
-                                   data-confirm-variant="danger"
-                                   class="module-icon-btn-red">
+                             <x-confirm-action
+                                    :action="route('productos.destroy', $producto)"
+                                    confirm-title="¿Eliminar el producto {{ $producto->nombre }}?"
+                                    confirm-variant="danger"
+                                    button-class="module-icon-btn-red"
+                                >
                                     <flux:icon name="trash" />
-                                </a>
+                                </x-confirm-action>
                         </td>
                     </tr>
                 @empty

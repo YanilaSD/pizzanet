@@ -31,17 +31,25 @@ class DashboardController extends Controller
     {
         $request->validate([
             'ci' => 'required|string|max:20',
+            'celular' => 'required|string|max:20',
         ], [
             'ci.required' => 'El número de CI es obligatorio.',
             'ci.string' => 'El CI debe ser un texto válido.',
             'ci.max' => 'El CI no puede exceder 20 caracteres.',
+            'celular.required' => 'El número de celular es obligatorio.',
+            'celular.string' => 'El celular debe ser un texto válido.',
+            'celular.max' => 'El celular no puede exceder 20 caracteres.',
         ]);
 
-        $cliente = Cliente::where('ci', $request->ci)->first();
+        $cliente = Cliente::query()
+            ->where('ci', $request->ci)
+            ->where('celular', $request->celular)
+            ->where('estado', 1)
+            ->first();
 
-        if (! $cliente) {
+        if (! $cliente || $cliente->esAnonimo()) {
             return back()
-                ->withErrors(['ci' => 'No existe un cliente registrado con ese número de CI.'])
+                ->withErrors(['ci' => 'No se encontró un cliente con esos datos.'])
                 ->withInput();
         }
 
@@ -67,7 +75,7 @@ class DashboardController extends Controller
 
         $cliente = Cliente::find($clienteId);
 
-        if (! $cliente) {
+        if (! $cliente || (int) $cliente->estado !== 1 || $cliente->esAnonimo()) {
             session()->forget('portal_cliente_id');
 
             return null;

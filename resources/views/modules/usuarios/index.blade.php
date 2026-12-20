@@ -75,23 +75,27 @@
                             <flux:icon name="pencil-square" />
                         </a>
 
-                        <a href="{{ route('usuarios.reset', $usuario->id) }}"
-                        data-confirm="Se generará una nueva contraseña para este usuario."
-                        data-confirm-title="Restablecer contraseña"
-                        data-confirm-variant="warning"
-                        data-confirm-confirm="Sí, restablecer"
-                        class="module-icon-btn-yellow">
+                        <x-confirm-action
+                            :action="route('usuarios.reset', $usuario->id)"
+                            confirm="Se generará una nueva contraseña para este usuario."
+                            confirm-title="Restablecer contraseña"
+                            confirm-variant="warning"
+                            confirm-confirm="Sí, restablecer"
+                            button-class="module-icon-btn-yellow"
+                        >
                             <flux:icon name="shield-exclamation" />
-                        </a>
+                        </x-confirm-action>
 
-                        <a href="{{ route('usuarios.toggle', $usuario->id) }}"
-                        data-confirm="¿Desea {{ $usuario->estado == '1' ? 'desactivar' : 'activar' }} este usuario?"
-                        data-confirm-title="{{ $usuario->estado == '1' ? 'Desactivar usuario' : 'Activar usuario' }}"
-                        data-confirm-variant="question"
-                        data-confirm-confirm="Sí, {{ $usuario->estado == '1' ? 'desactivar' : 'activar' }}"
-                        class="{{ $usuario->estado == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green' }}">
+                        <x-confirm-action
+                            :action="route('usuarios.toggle', $usuario->id)"
+                            :confirm="'¿Desea '.($usuario->estado == '1' ? 'desactivar' : 'activar').' este usuario?'"
+                            :confirm-title="$usuario->estado == '1' ? 'Desactivar usuario' : 'Activar usuario'"
+                            confirm-variant="question"
+                            :confirm-confirm="'Sí, '.($usuario->estado == '1' ? 'desactivar' : 'activar')"
+                            :button-class="$usuario->estado == '1' ? 'module-icon-btn-red' : 'module-icon-btn-green'"
+                        >
                             <flux:icon name="{{ $usuario->estado == '0' ? 'check-circle' : 'no-symbol' }}" />
-                        </a>
+                        </x-confirm-action>
 
                         @if($usuario->two_factor_secret != null)
                             <form method="POST" action="{{ route('usuarios.reset_f2a', $usuario->id) }}"

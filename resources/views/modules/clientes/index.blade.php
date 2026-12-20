@@ -64,7 +64,7 @@
                         </td>
 
                         <td class="module-table-td">
-                            {{ $cliente->getSaldoPuntosAttribute() }} Pts.
+                            {{ $cliente->saldo_puntos }} Pts.
                         </td>
 
                         <td class="px-6 py-4">
@@ -89,13 +89,14 @@
                                     <flux:icon name="pencil-square" />
                                 </a>
 
-                                <a href="{{ route('clientes.destroy', $cliente) }}"
-                                   data-confirm=""
-                                   data-confirm-title="¿Eliminar al cliente {{ $cliente->nombre }}?"
-                                   data-confirm-variant="danger"
-                                   class="module-icon-btn-red">
+                                <x-confirm-action
+                                    :action="route('clientes.destroy', $cliente)"
+                                    confirm-title="¿Eliminar al cliente {{ $cliente->nombre }}?"
+                                    confirm-variant="danger"
+                                    button-class="module-icon-btn-red"
+                                >
                                     <flux:icon name="trash" />
-                                </a>
+                                </x-confirm-action>
                             @endif
                         </td>
                     </tr>
