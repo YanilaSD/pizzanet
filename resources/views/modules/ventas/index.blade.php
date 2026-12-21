@@ -120,6 +120,7 @@
             <th>Cliente</th>
             <th>Importe</th>
             <th>Tipo de Pago</th>
+            <th>Tipo de venta</th>
             <th>Estado</th>
             <th class="text-right">Acciones</th>
         </x-slot>
@@ -155,6 +156,12 @@
                     <td class="module-table-td whitespace-nowrap">
                         <flux:badge color="sky">
                             {{ $venta->tipoPago->nombre ?? 'N/D' }}
+                        </flux:badge>
+                    </td>
+
+                    <td class="module-table-td whitespace-nowrap">
+                        <flux:badge color="orange">
+                            {{ $venta->tipoVentaLabel() }}
                         </flux:badge>
                     </td>
 
@@ -202,7 +209,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="module-table-empty py-10">
+                    <td colspan="8" class="module-table-empty py-10">
                         No se han registrado ventas aún.
                     </td>
                 </tr>

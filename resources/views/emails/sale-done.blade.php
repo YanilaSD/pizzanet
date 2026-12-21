@@ -106,6 +106,7 @@
 
         <div class="order-box">
             <p><strong>Número de Pedido:</strong> #{{ $venta->id ?? '---' }}</p>
+            <p><strong>Tipo de venta:</strong> {{ $venta->tipoVentaLabel() }}</p>
             <p><strong>Total:</strong> Bs {{ number_format($venta->total ?? 0, 2) }}</p>
             <p><strong>Fecha:</strong> {{ now()->format('d/m/Y H:i') }}</p>
         </div>

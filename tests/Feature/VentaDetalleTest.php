@@ -144,6 +144,7 @@ test('descuenta stock y no suma puntos en venta sin cliente', function () {
         ->call('agregarProducto')
         ->assertHasNoErrors()
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors()
         ->assertRedirect();
@@ -155,6 +156,7 @@ test('descuenta stock y no suma puntos en venta sin cliente', function () {
         ->and((float) $venta->descuento)->toBe(0.0)
         ->and((float) $venta->total)->toBe(80.0)
         ->and((int) $venta->puntos)->toBe(0)
+        ->and($venta->tipo_venta)->toBe('mesa')
         ->and((int) $producto->inventario()->first()->cantidad)->toBe(3);
 });
 
@@ -193,6 +195,7 @@ test('aplica descuento por porcentaje de promocion y suma puntos al cliente', fu
         ->call('agregarProducto')
         ->set('promocion_id', $promocion->id)
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors();
 
@@ -231,6 +234,7 @@ test('permite promocion en venta sin cliente y no canjea puntos', function () {
         ->call('agregarProducto')
         ->set('promocion_id', $promocion->id)
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors();
 
@@ -278,6 +282,7 @@ test('aplica canje de puntos en venta con cliente y descuenta stock', function (
         ->call('agregarProducto')
         ->set('usar_puntos', true)
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors();
 
@@ -332,6 +337,7 @@ test('canjea bloques completos cuando el saldo supera la base de puntos', functi
         ->assertSet('descuento', 20.0)
         ->assertSet('total', 60.0)
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors();
 
@@ -381,6 +387,7 @@ test('no convierte el resto de puntos en un descuento parcial', function () {
         ->assertSet('descuento', 10.0)
         ->assertSet('total', 70.0)
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors();
 
@@ -454,12 +461,69 @@ test('marca promocion como completada al agotar limite de uso en la venta', func
         ->call('agregarProducto')
         ->set('promocion_id', $promocion->id)
         ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'mesa')
         ->call('confirmarVenta')
         ->assertHasNoErrors();
 
     expect($promocion->fresh())
         ->estado->toBe(Promocion::ESTADO_COMPLETADO)
         ->limite_uso->toBe(0);
+});
+
+test('muestra las tres opciones de tipo de venta en el popup de confirmar', function () {
+    $producto = crearProductoConStock(1);
+    $cliente = crearCliente();
+
+    session(['cliente' => $cliente->toArray()]);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->assertSee('Para la mesa')
+        ->assertSee('Para recoger o llevar')
+        ->assertSee('Envío');
+});
+
+test('no confirma la venta si no se selecciona el tipo de venta', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(3, 40);
+    $tipoPago = crearTipoPago();
+    $cliente = crearCliente();
+
+    session(['cliente' => $cliente->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->call('confirmarVenta')
+        ->assertHasErrors(['tipo_venta']);
+
+    expect(Venta::count())->toBe(0);
+});
+
+test('guarda el tipo de venta seleccionado al confirmar', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(3, 40);
+    $tipoPago = crearTipoPago();
+    $cliente = crearCliente();
+
+    session(['cliente' => $cliente->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'envio')
+        ->call('confirmarVenta')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Venta::first()?->tipo_venta)->toBe('envio');
 });
 
 test('no muestra tipos de pago ni promociones inactivas', function () {

@@ -6,10 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class Venta extends Model
 {
+    public const TIPO_MESA = 'mesa';
+
+    public const TIPO_LLEVAR = 'llevar';
+
+    public const TIPO_ENVIO = 'envio';
+
+    public const TIPOS_VENTA = [
+        self::TIPO_MESA => 'Para la mesa',
+        self::TIPO_LLEVAR => 'Para recoger o llevar',
+        self::TIPO_ENVIO => 'Envío',
+    ];
+
     protected $fillable = [
         'usuario_id',
         'promocion_id',
         'tipo_pago_id',
+        'tipo_venta',
         'cliente_id',
         'puntos',
         'subtotal',
@@ -43,5 +56,15 @@ class Venta extends Model
     public function detalleVentas()
     {
         return $this->hasMany(DetalleVenta::class);
+    }
+
+    public function tipoVentaLabel(): string
+    {
+        return self::TIPOS_VENTA[$this->tipo_venta] ?? 'No especificado';
+    }
+
+    public static function tiposVentaValidos(): array
+    {
+        return array_keys(self::TIPOS_VENTA);
     }
 }

@@ -11,27 +11,35 @@ use App\Models\Producto;
 use App\Models\Promocion;
 use App\Models\TipoPago;
 use App\Models\Venta;
+use App\Services\BitacoraService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
-use App\Services\BitacoraService;
 
 class VentaDetalle extends Component
 {
     public $producto_id = '';
+
     public $cantidad = 1;
+
     public $productosDisponibles = [];
 
     public $promocion_id = null;
+
     public $usar_puntos = false;
 
     public $detalle = [];
+
     public $descuento = 0;
+
     public $total = 0;
+
     public $tipo_pago_id = null;
+
+    public $tipo_venta = null;
 
     public function mount($productos)
     {
@@ -81,6 +89,11 @@ class VentaDetalle extends Component
         }
 
         $this->actualizarTotales();
+    }
+
+    public function updatedTipoVenta(): void
+    {
+        $this->resetErrorBag('tipo_venta');
     }
 
     public function puedeAgregarProducto(): bool
@@ -188,6 +201,7 @@ class VentaDetalle extends Component
         $this->usar_puntos = false;
         $this->promocion_id = null;
         $this->tipo_pago_id = null;
+        $this->tipo_venta = null;
         $this->producto_id = '';
         $this->cantidad = 1;
 
@@ -198,9 +212,12 @@ class VentaDetalle extends Component
     {
         $this->validate([
             'tipo_pago_id' => 'required|integer|exists:tipo_pagos,id',
+            'tipo_venta' => 'required|in:'.implode(',', Venta::tiposVentaValidos()),
         ], [
             'tipo_pago_id.required' => 'Debe seleccionar un método de pago.',
             'tipo_pago_id.exists' => 'El método de pago seleccionado no existe.',
+            'tipo_venta.required' => 'Debe seleccionar el tipo de venta.',
+            'tipo_venta.in' => 'El tipo de venta seleccionado no es válido.',
         ]);
 
         $tipoPago = TipoPago::whereKey($this->tipo_pago_id)
@@ -346,6 +363,7 @@ class VentaDetalle extends Component
                     'usuario_id' => auth()->id(),
                     'cliente_id' => $cliente?->id,
                     'tipo_pago_id' => $this->tipo_pago_id,
+                    'tipo_venta' => $this->tipo_venta,
                     'promocion_id' => $promocion?->id,
                     'puntos' => $puntos,
                     'subtotal' => $subtotal,
@@ -410,6 +428,7 @@ class VentaDetalle extends Component
 
         $this->detalle = [];
         $this->tipo_pago_id = null;
+        $this->tipo_venta = null;
         $this->promocion_id = null;
         $this->usar_puntos = false;
         $this->total = 0;
@@ -445,6 +464,23 @@ class VentaDetalle extends Component
             'detalle' => $this->detalle,
             'total' => $this->total,
             'tipo_pagos' => $this->tiposPagoActivos(),
+            'tipos_venta' => [
+                Venta::TIPO_MESA => [
+                    'label' => Venta::TIPOS_VENTA[Venta::TIPO_MESA],
+                    'hint' => 'Consumo en el local',
+                    'icon' => 'building-storefront',
+                ],
+                Venta::TIPO_LLEVAR => [
+                    'label' => Venta::TIPOS_VENTA[Venta::TIPO_LLEVAR],
+                    'hint' => 'El cliente retira el pedido',
+                    'icon' => 'shopping-bag',
+                ],
+                Venta::TIPO_ENVIO => [
+                    'label' => Venta::TIPOS_VENTA[Venta::TIPO_ENVIO],
+                    'hint' => 'Entrega a domicilio',
+                    'icon' => 'truck',
+                ],
+            ],
             'promociones' => $promociones,
             'promocion_actual' => $promocionActual,
             'alerta_compra_minima' => $promocionActual && (float) $promocionActual->compra_minima > $subtotal
