@@ -19,6 +19,7 @@ use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\CanjePuntoController;
 use App\Http\Controllers\HistorialController;
 use App\Http\Controllers\BitacoraController;
+use App\Http\Controllers\TrabajadorController;
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
@@ -120,6 +121,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{categoria}/edit', [CategoriaController::class, 'edit'])->middleware('privilege:editar-categoria')->name('categorias.edit');
         Route::put('/{categoria}', [CategoriaController::class, 'update'])->middleware('privilege:actualizar-categoria')->name('categorias.update');
         Route::get('/{categoria}/destroy', [CategoriaController::class, 'destroy'])->middleware('privilege:eliminar-categoria')->name('categorias.destroy');
+    });
+
+    Route::prefix('trabajadores')->group(function () {
+        Route::get('/', [TrabajadorController::class, 'index'])->middleware('privilege:ver-trabajadores')->name('trabajadores.index');
+        Route::get('/create', [TrabajadorController::class, 'create'])->middleware('privilege:crear-trabajador')->name('trabajadores.create');
+        Route::post('/', [TrabajadorController::class, 'store'])->middleware('privilege:guardar-trabajador')->name('trabajadores.store');
+        Route::get('/{trabajador}/edit', [TrabajadorController::class, 'edit'])->middleware('privilege:editar-trabajador')->name('trabajadores.edit');
+        Route::put('/{trabajador}', [TrabajadorController::class, 'update'])->middleware('privilege:actualizar-trabajador')->name('trabajadores.update');
+        Route::get('/{trabajador}/destroy', [TrabajadorController::class, 'destroy'])->middleware('privilege:eliminar-trabajador')->name('trabajadores.destroy');
     });
 
     Route::prefix('productos')->group(function () {

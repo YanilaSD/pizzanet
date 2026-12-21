@@ -63,6 +63,13 @@
                 "privilege" => "ver-categorias",
             ],
             [
+                "name" => "Trabajadores",
+                "icon" => "user-group",
+                "route" => route("trabajadores.index"),
+                "current" => request()->routeIs("trabajadores.*"),
+                "privilege" => "ver-trabajadores",
+            ],
+            [
                 "name" => "Tipo de pagos",
                 "icon" => "queue-list",
                 "route" => route("tipo_pagos.index"),
