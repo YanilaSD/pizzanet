@@ -58,6 +58,16 @@ class Venta extends Model
         return $this->hasMany(DetalleVenta::class);
     }
 
+    public function envio()
+    {
+        return $this->hasOne(Envio::class);
+    }
+
+    public function consumo(): float
+    {
+        return round(max((float) $this->subtotal - (float) $this->descuento, 0), 2);
+    }
+
     public function tipoVentaLabel(): string
     {
         return self::TIPOS_VENTA[$this->tipo_venta] ?? 'No especificado';

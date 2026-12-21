@@ -107,6 +107,13 @@
         <div class="order-box">
             <p><strong>Número de Pedido:</strong> #{{ $venta->id ?? '---' }}</p>
             <p><strong>Tipo de venta:</strong> {{ $venta->tipoVentaLabel() }}</p>
+            @if($venta->envio)
+                <p><strong>Dirección:</strong> {{ $venta->envio->direccion }}</p>
+                @if(filled($venta->envio->referencia))
+                    <p><strong>Referencia:</strong> {{ $venta->envio->referencia }}</p>
+                @endif
+                <p><strong>Costo de envío:</strong> Bs {{ number_format($venta->envio->costo ?? 0, 2) }}</p>
+            @endif
             <p><strong>Total:</strong> Bs {{ number_format($venta->total ?? 0, 2) }}</p>
             <p><strong>Fecha:</strong> {{ now()->format('d/m/Y H:i') }}</p>
         </div>

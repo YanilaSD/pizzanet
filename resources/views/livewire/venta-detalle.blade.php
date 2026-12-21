@@ -192,7 +192,7 @@
     {{-- Modal de confirmación --}}
     <flux:modal
         name="method-pay"
-        class="w-full max-w-xl md:w-[560px]"
+        class="w-full max-w-2xl md:w-[640px]"
     >
         <div class="space-y-6">
             <div>
@@ -246,6 +246,64 @@
                     <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
                 @enderror
             </div>
+
+            @if ($tipo_venta === 'envio')
+                <div class="module-card-nested space-y-3 px-4 py-3">
+                    <div>
+                        <p class="module-card-label">Datos de envío</p>
+                        <p class="module-card-sublabel mt-0.5">
+                            Completa la dirección y el costo para calcular el total a cobrar.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="envio_direccion" class="module-form-label">
+                            Dirección <span class="text-red-500">*</span>
+                        </label>
+                        <flux:input
+                            id="envio_direccion"
+                            wire:model.live="envio_direccion"
+                            placeholder="Calle, número y zona"
+                        />
+                        @error('envio_direccion')
+                            <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="envio_referencia" class="module-form-label">
+                                Referencia
+                            </label>
+                            <flux:input
+                                id="envio_referencia"
+                                wire:model.live="envio_referencia"
+                                placeholder="Ej: frente a la plaza"
+                            />
+                            @error('envio_referencia')
+                                <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="envio_costo" class="module-form-label">
+                                Costo de envío <span class="text-red-500">*</span>
+                            </label>
+                            <flux:input
+                                id="envio_costo"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                wire:model.live="envio_costo"
+                                placeholder="0.00"
+                            />
+                            @error('envio_costo')
+                                <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             {{-- Método de pago --}}
             <div>
@@ -373,7 +431,7 @@
             {{-- Resumen de importes --}}
             <div
                 class="module-card-nested space-y-2 px-4 py-3 text-sm"
-                wire:key="resumen-{{ $promocion_id }}-{{ $usar_puntos ? '1' : '0' }}-{{ $descuento }}-{{ $total }}"
+                wire:key="resumen-{{ $promocion_id }}-{{ $usar_puntos ? '1' : '0' }}-{{ $descuento }}-{{ $costo_envio }}-{{ $total }}"
             >
                 <div class="flex justify-between">
                     <span class="module-card-label">Subtotal</span>
@@ -400,6 +458,22 @@
                     </div>
                 @endif
 
+                @if ($tipo_venta === 'envio')
+                    <div class="flex justify-between">
+                        <span class="module-card-label">Consumo</span>
+                        <span class="text-gray-800 dark:text-gray-200">
+                            Bs {{ number_format($consumo, 2) }}
+                        </span>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <span class="module-card-label">Costo de envío</span>
+                        <span class="text-gray-800 dark:text-gray-200">
+                            Bs {{ number_format($costo_envio, 2) }}
+                        </span>
+                    </div>
+                @endif
+
                 <div class="mt-1 flex justify-between border-t border-gray-200 pt-2 font-semibold text-gray-900 dark:border-gray-700 dark:text-white">
                     <span>Total a pagar</span>
 
@@ -411,7 +485,7 @@
 
             {{-- Confirmar --}}
             <flux:button
-                :disabled="!$tipo_pago_id || !$tipo_venta || count($detalle) === 0"
+                :disabled="!$tipo_pago_id || !$tipo_venta || count($detalle) === 0 || ($tipo_venta === 'envio' && (blank($envio_direccion) || $envio_costo === null || $envio_costo === ''))"
                 wire:click="confirmarVenta"
                 wire:loading.attr="disabled"
                 wire:target="confirmarVenta"

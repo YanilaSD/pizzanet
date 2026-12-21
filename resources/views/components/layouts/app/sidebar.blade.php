@@ -21,6 +21,13 @@
                 "privilege" => "ver-ventas",
             ],
             [
+                "name" => "Envíos",
+                "icon" => "truck",
+                "route" => route("envios.index"),
+                "current" => request()->routeIs("envios.*"),
+                "privilege" => "ver-envios",
+            ],
+            [
                 "name" => "Cliente",
                 "icon" => "users",
                 "route" => route("clientes.index"),

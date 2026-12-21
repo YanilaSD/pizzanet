@@ -52,6 +52,17 @@
         Tipo de venta: {{ $venta->tipoVentaLabel() }}
     </p>
 
+    @if($venta->envio)
+        <p class="mt-1 text-xs">
+            Dirección: {{ $venta->envio->direccion }}
+        </p>
+        @if(filled($venta->envio->referencia))
+            <p class="mt-1 text-xs">
+                Referencia: {{ $venta->envio->referencia }}
+            </p>
+        @endif
+    @endif
+
 </div>
 
 
@@ -132,6 +143,13 @@
                 </p>
             @endif
 
+            @if($venta->envio)
+                <p>
+                    Envío:
+                    Bs {{ number_format($venta->envio->costo, 2, ',', '.') }}
+                </p>
+            @endif
+
             <p class="font-bold text-lg mt-1">
                 TOTAL: Bs {{ number_format($venta->total, 2, ',', '.') }}
             </p>
@@ -171,6 +189,15 @@
         >
             Imprimir ticket
         </flux:button>
+
+        @if($venta->envio && auth()->user()?->hasPrivilegeSlug('ver-detalle-envio'))
+            <flux:button
+                variant="outline"
+                href="{{ route('envios.show', $venta->envio) }}"
+            >
+                Ver envío
+            </flux:button>
+        @endif
 
         <flux:button
             variant="outline"

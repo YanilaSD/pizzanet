@@ -20,6 +20,7 @@ use App\Http\Controllers\CanjePuntoController;
 use App\Http\Controllers\HistorialController;
 use App\Http\Controllers\BitacoraController;
 use App\Http\Controllers\TrabajadorController;
+use App\Http\Controllers\EnvioController;
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
@@ -149,6 +150,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{venta}/show', [VentaController::class, 'show'])->middleware('privilege:ver-detalle-venta')->name('ventas.show');
         Route::post('/{venta}/destroy', [VentaController::class, 'destroy'])->middleware('privilege:eliminar-venta')->name('ventas.destroy');
         Route::post('/cliente', [VentaController::class, 'searchClient'])->middleware('privilege:buscar-cliente-en-venta')->name('ventas.searchClient');
+    });
+
+    Route::prefix('envios')->group(function () {
+        Route::get('/', [EnvioController::class, 'index'])->middleware('privilege:ver-envios')->name('envios.index');
+        Route::get('/{envio}', [EnvioController::class, 'show'])->middleware('privilege:ver-detalle-envio')->name('envios.show');
+        Route::post('/{envio}/salida', [EnvioController::class, 'marcarSalida'])->middleware('privilege:actualizar-envio')->name('envios.salida');
+        Route::post('/{envio}/entrega', [EnvioController::class, 'marcarEntrega'])->middleware('privilege:actualizar-envio')->name('envios.entrega');
     });
 
     Route::prefix('reportes')->group(function () {

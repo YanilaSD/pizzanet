@@ -111,7 +111,7 @@ class VentaController extends Controller
 
     public function show(Venta $venta)
     {
-        $venta->load(['cliente', 'tipoPago', 'promocion', 'detalleVentas.producto']);
+        $venta->load(['cliente', 'tipoPago', 'promocion', 'detalleVentas.producto', 'envio']);
 
         BitacoraService::consultar('Consultó el detalle de la venta #'.$venta->id, 'ventas');
 
@@ -122,6 +122,8 @@ class VentaController extends Controller
     {
         $venta->estado = 0;
         $venta->save();
+
+        $venta->envio?->update(['estado' => 0]);
 
         BitacoraService::registrar('eliminar', 'Dio de baja la venta #'.$venta->id, 'ventas');
 

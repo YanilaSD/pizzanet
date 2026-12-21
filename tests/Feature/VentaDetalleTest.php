@@ -4,6 +4,7 @@ use App\Livewire\VentaDetalle;
 use App\Models\CanjePunto;
 use App\Models\Categoria;
 use App\Models\Cliente;
+use App\Models\Envio;
 use App\Models\Festividad;
 use App\Models\Inventario;
 use App\Models\Producto;
@@ -157,7 +158,8 @@ test('descuenta stock y no suma puntos en venta sin cliente', function () {
         ->and((float) $venta->total)->toBe(80.0)
         ->and((int) $venta->puntos)->toBe(0)
         ->and($venta->tipo_venta)->toBe('mesa')
-        ->and((int) $producto->inventario()->first()->cantidad)->toBe(3);
+        ->and((int) $producto->inventario()->first()->cantidad)->toBe(3)
+        ->and(Envio::count())->toBe(0);
 });
 
 test('al seleccionar una promocion actualiza el descuento y el total a pagar', function () {
@@ -518,12 +520,152 @@ test('guarda el tipo de venta seleccionado al confirmar', function () {
         ->set('cantidad', 1)
         ->call('agregarProducto')
         ->set('tipo_pago_id', $tipoPago->id)
-        ->set('tipo_venta', 'envio')
+        ->set('tipo_venta', 'llevar')
         ->call('confirmarVenta')
         ->assertHasNoErrors()
         ->assertRedirect();
 
-    expect(Venta::first()?->tipo_venta)->toBe('envio');
+    expect(Venta::first()?->tipo_venta)->toBe('llevar')
+        ->and(Envio::count())->toBe(0);
+});
+
+test('no confirma un envio si faltan direccion o costo', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(3, 40);
+    $tipoPago = crearTipoPago();
+    $cliente = crearCliente();
+
+    session(['cliente' => $cliente->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'envio')
+        ->call('confirmarVenta')
+        ->assertHasErrors(['envio_direccion', 'envio_costo']);
+
+    expect(Venta::count())->toBe(0)
+        ->and(Envio::count())->toBe(0);
+});
+
+test('al elegir envio muestra los datos de entrega y suma el costo al total', function () {
+    $producto = crearProductoConStock(3, 40);
+    $cliente = crearCliente();
+
+    session(['cliente' => $cliente->toArray()]);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->assertDontSee('Datos de envío')
+        ->set('tipo_venta', 'envio')
+        ->assertSee('Datos de envío')
+        ->assertSee('Dirección')
+        ->assertSee('Costo de envío')
+        ->set('envio_costo', 12)
+        ->assertSet('total', 52.0);
+});
+
+test('confirma un envio, suma el costo al total y calcula puntos solo con el consumo', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(3, 100);
+    $tipoPago = crearTipoPago();
+    $cliente = crearCliente();
+    $promocion = crearPromocion(10);
+
+    session(['cliente' => $cliente->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('promocion_id', $promocion->id)
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'envio')
+        ->set('envio_direccion', 'Av. Banzer 123')
+        ->set('envio_referencia', 'Frente a la plaza')
+        ->set('envio_costo', 15)
+        ->assertSet('total', 105.0)
+        ->call('confirmarVenta')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $venta = Venta::first();
+    $envio = Envio::first();
+
+    expect($venta)->not->toBeNull()
+        ->and($venta->tipo_venta)->toBe('envio')
+        ->and((float) $venta->subtotal)->toBe(100.0)
+        ->and((float) $venta->descuento)->toBe(10.0)
+        ->and((float) $venta->total)->toBe(105.0)
+        ->and((int) $venta->puntos)->toBe(9)
+        ->and($envio)->not->toBeNull()
+        ->and($envio->venta_id)->toBe($venta->id)
+        ->and($envio->direccion)->toBe('Av. Banzer 123')
+        ->and($envio->referencia)->toBe('Frente a la plaza')
+        ->and((float) $envio->costo)->toBe(15.0)
+        ->and((int) $envio->estado)->toBe(1)
+        ->and($envio->fecha_salida)->toBeNull()
+        ->and($envio->fecha_entrega)->toBeNull();
+});
+
+test('el canje de puntos en un envio se aplica sobre el consumo y no sobre el costo de envio', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(4, 40);
+    $tipoPago = crearTipoPago();
+    $cliente = crearCliente();
+
+    CanjePunto::create([
+        'nombre' => 'Canje fidelidad',
+        'descripcion' => '100 puntos por Bs 10',
+        'puntos' => 100,
+        'descuento' => 10,
+        'estado' => 1,
+    ]);
+
+    Venta::create([
+        'usuario_id' => $user->id,
+        'cliente_id' => $cliente->id,
+        'tipo_pago_id' => $tipoPago->id,
+        'puntos' => 120,
+        'subtotal' => 200,
+        'descuento' => 0,
+        'total' => 200,
+        'estado' => 1,
+    ]);
+
+    session(['cliente' => $cliente->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('usar_puntos', true)
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'envio')
+        ->set('envio_direccion', 'Calle Libertad 50')
+        ->set('envio_costo', 8)
+        ->assertSet('descuento', 10.0)
+        ->assertSet('total', 38.0)
+        ->call('confirmarVenta')
+        ->assertHasNoErrors();
+
+    $venta = Venta::orderByDesc('id')->first();
+
+    expect((float) $venta->subtotal)->toBe(40.0)
+        ->and((float) $venta->descuento)->toBe(10.0)
+        ->and((float) $venta->total)->toBe(38.0)
+        ->and((int) $venta->puntos)->toBe(3)
+        ->and($cliente->fresh()->saldo_puntos)->toBe(120 + 3 - 100);
 });
 
 test('no muestra tipos de pago ni promociones inactivas', function () {

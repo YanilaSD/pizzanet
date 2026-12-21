@@ -6,6 +6,7 @@ use App\Mail\SaleDone;
 use App\Models\CanjePunto;
 use App\Models\Cliente;
 use App\Models\DetalleVenta;
+use App\Models\Envio;
 use App\Models\HistorialCanje;
 use App\Models\Producto;
 use App\Models\Promocion;
@@ -40,6 +41,12 @@ class VentaDetalle extends Component
     public $tipo_pago_id = null;
 
     public $tipo_venta = null;
+
+    public $envio_direccion = '';
+
+    public $envio_referencia = '';
+
+    public $envio_costo = null;
 
     public function mount($productos)
     {
@@ -93,7 +100,62 @@ class VentaDetalle extends Component
 
     public function updatedTipoVenta(): void
     {
-        $this->resetErrorBag('tipo_venta');
+        $this->resetErrorBag(['tipo_venta', 'envio_direccion', 'envio_referencia', 'envio_costo']);
+
+        if ($this->tipo_venta !== Venta::TIPO_ENVIO) {
+            $this->resetDatosEnvio();
+        }
+
+        $this->actualizarTotales();
+    }
+
+    public function updatedEnvioCosto(): void
+    {
+        $this->resetErrorBag('envio_costo');
+        $this->actualizarTotales();
+    }
+
+    public function updatedEnvioDireccion(): void
+    {
+        $this->resetErrorBag('envio_direccion');
+    }
+
+    public function updatedEnvioReferencia(): void
+    {
+        $this->resetErrorBag('envio_referencia');
+    }
+
+    public function esEnvio(): bool
+    {
+        return $this->tipo_venta === Venta::TIPO_ENVIO;
+    }
+
+    public function calcularCostoEnvio(): float
+    {
+        if (! $this->esEnvio()) {
+            return 0;
+        }
+
+        return round(max((float) $this->envio_costo, 0), 2);
+    }
+
+    public function calcularConsumo(): float
+    {
+        $subtotal = $this->calcularSubtotal();
+        $this->descuento = $this->calcularDescuento($subtotal);
+
+        return round(max($subtotal - $this->descuento, 0), 2);
+    }
+
+    public function datosEnvioCompletos(): bool
+    {
+        if (! $this->esEnvio()) {
+            return true;
+        }
+
+        return filled($this->envio_direccion)
+            && $this->envio_costo !== null
+            && $this->envio_costo !== '';
     }
 
     public function puedeAgregarProducto(): bool
@@ -185,10 +247,7 @@ class VentaDetalle extends Component
 
     public function calcularTotalConDescuento(): float
     {
-        $subtotal = $this->calcularSubtotal();
-        $this->descuento = $this->calcularDescuento($subtotal);
-
-        return round(max($subtotal - $this->descuento, 0), 2);
+        return round($this->calcularConsumo() + $this->calcularCostoEnvio(), 2);
     }
 
     public function cancelarVenta()
@@ -202,6 +261,7 @@ class VentaDetalle extends Component
         $this->promocion_id = null;
         $this->tipo_pago_id = null;
         $this->tipo_venta = null;
+        $this->resetDatosEnvio();
         $this->producto_id = '';
         $this->cantidad = 1;
 
@@ -210,15 +270,33 @@ class VentaDetalle extends Component
 
     public function confirmarVenta()
     {
-        $this->validate([
+        $reglas = [
             'tipo_pago_id' => 'required|integer|exists:tipo_pagos,id',
             'tipo_venta' => 'required|in:'.implode(',', Venta::tiposVentaValidos()),
-        ], [
+        ];
+
+        $mensajes = [
             'tipo_pago_id.required' => 'Debe seleccionar un método de pago.',
             'tipo_pago_id.exists' => 'El método de pago seleccionado no existe.',
             'tipo_venta.required' => 'Debe seleccionar el tipo de venta.',
             'tipo_venta.in' => 'El tipo de venta seleccionado no es válido.',
-        ]);
+        ];
+
+        if ($this->esEnvio()) {
+            $reglas['envio_direccion'] = 'required|string|min:5|max:255';
+            $reglas['envio_referencia'] = 'nullable|string|max:255';
+            $reglas['envio_costo'] = 'required|numeric|min:0';
+
+            $mensajes['envio_direccion.required'] = 'Debe ingresar la dirección de envío.';
+            $mensajes['envio_direccion.min'] = 'La dirección debe tener al menos 5 caracteres.';
+            $mensajes['envio_direccion.max'] = 'La dirección no debe exceder los 255 caracteres.';
+            $mensajes['envio_referencia.max'] = 'La referencia no debe exceder los 255 caracteres.';
+            $mensajes['envio_costo.required'] = 'Debe ingresar el costo de envío.';
+            $mensajes['envio_costo.numeric'] = 'El costo de envío debe ser un número.';
+            $mensajes['envio_costo.min'] = 'El costo de envío no puede ser negativo.';
+        }
+
+        $this->validate($reglas, $mensajes);
 
         $tipoPago = TipoPago::whereKey($this->tipo_pago_id)
             ->where('estado', 1)
@@ -327,7 +405,9 @@ class VentaDetalle extends Component
                 }
 
                 $this->descuento = min(max((float) $this->descuento, 0), $subtotal);
-                $total = round(max($subtotal - $this->descuento, 0), 2);
+                $consumo = round(max($subtotal - $this->descuento, 0), 2);
+                $costoEnvio = $this->calcularCostoEnvio();
+                $total = round($consumo + $costoEnvio, 2);
 
                 $productosVenta = [];
 
@@ -356,7 +436,7 @@ class VentaDetalle extends Component
                 }
 
                 $puntos = ($cliente && ! $cliente->esAnonimo())
-                    ? Cliente::calcularPuntos($total)
+                    ? Cliente::calcularPuntos($consumo)
                     : 0;
 
                 $venta = Venta::create([
@@ -371,6 +451,18 @@ class VentaDetalle extends Component
                     'total' => $total,
                     'estado' => 1,
                 ]);
+
+                if ($this->esEnvio()) {
+                    Envio::create([
+                        'venta_id' => $venta->id,
+                        'costo' => $costoEnvio,
+                        'direccion' => trim((string) $this->envio_direccion),
+                        'referencia' => filled($this->envio_referencia)
+                            ? trim((string) $this->envio_referencia)
+                            : null,
+                        'estado' => 1,
+                    ]);
+                }
 
                 if ($descuentoCanje && $cliente && $puntosCanjeados > 0) {
                     HistorialCanje::create([
@@ -420,6 +512,8 @@ class VentaDetalle extends Component
             ? Cliente::find($clienteSession['id'])
             : null;
 
+        $venta->load('envio');
+
         if ($cliente && ! empty($cliente->correo) && config('app.send_mail')) {
             Mail::to($cliente->correo)->send(new SaleDone($venta));
         }
@@ -429,6 +523,7 @@ class VentaDetalle extends Component
         $this->detalle = [];
         $this->tipo_pago_id = null;
         $this->tipo_venta = null;
+        $this->resetDatosEnvio();
         $this->promocion_id = null;
         $this->usar_puntos = false;
         $this->total = 0;
@@ -493,7 +588,16 @@ class VentaDetalle extends Component
             'descuento_canje' => $canjeDisponible['descuento'],
             'puntos_canjeados' => $canjeAplicado['puntos'],
             'cliente' => $cliente,
+            'consumo' => $this->calcularConsumo(),
+            'costo_envio' => $this->calcularCostoEnvio(),
         ]);
+    }
+
+    private function resetDatosEnvio(): void
+    {
+        $this->envio_direccion = '';
+        $this->envio_referencia = '';
+        $this->envio_costo = null;
     }
 
     private function actualizarTotales(): void

@@ -59,6 +59,9 @@ class RolPrivilegioSeeder extends Seeder
             ['nombre' => 'Editar trabajador', 'slug' => 'editar-trabajador', 'descripcion' => 'Formulario para editar trabajador'],
             ['nombre' => 'Actualizar trabajador', 'slug' => 'actualizar-trabajador', 'descripcion' => 'Actualizar trabajador'],
             ['nombre' => 'Eliminar trabajador', 'slug' => 'eliminar-trabajador', 'descripcion' => 'Eliminar trabajador'],
+            ['nombre' => 'Ver envíos', 'slug' => 'ver-envios', 'descripcion' => 'Ver listado de envíos'],
+            ['nombre' => 'Ver detalle envío', 'slug' => 'ver-detalle-envio', 'descripcion' => 'Ver detalle de envío'],
+            ['nombre' => 'Actualizar envío', 'slug' => 'actualizar-envio', 'descripcion' => 'Marcar salida o entrega de un envío'],
             ['nombre' => 'Ver productos', 'slug' => 'ver-productos', 'descripcion' => 'Ver listado de productos'],
             ['nombre' => 'Crear producto', 'slug' => 'crear-producto', 'descripcion' => 'Formulario para crear producto'],
             ['nombre' => 'Guardar producto', 'slug' => 'guardar-producto', 'descripcion' => 'Registrar nuevo producto'],
@@ -169,6 +172,10 @@ class RolPrivilegioSeeder extends Seeder
             'canjear-puntos-cliente',
 
             'ver-promociones',
+
+            'ver-envios',
+            'ver-detalle-envio',
+            'actualizar-envio',
         ];
 
         $encargadoNegocioSlugs = [
