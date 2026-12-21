@@ -13,6 +13,9 @@
     <x-module-card-lg title="Nuevo Cliente" description="Completa el formulario para registrar un nuevo cliente.">
         <form action="{{ route('clientes.store') }}" class="space-y-3" method="POST">
             @csrf
+            @if (! empty($desdeVenta ?? false))
+                <input type="hidden" name="desde_venta" value="1">
+            @endif
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="md:col-span-1">
@@ -64,7 +67,7 @@
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-                <a href="{{ route('clientes.index') }}">
+                <a href="{{ ! empty($desdeVenta ?? false) ? route('ventas.create') : route('clientes.index') }}">
                     <flux:button variant="primary" color="gray">
                         Volver
                     </flux:button>

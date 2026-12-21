@@ -247,6 +247,25 @@
                 @enderror
             </div>
 
+            @if ($tipo_venta === 'envio' && ! $cliente_puede_envio)
+                <flux:callout icon="exclamation-triangle" variant="warning">
+                    <flux:callout.heading>Para un envío debes identificar al cliente</flux:callout.heading>
+                    <flux:text class="mt-1">
+                        El repartidor necesita nombre y celular. Cierra esta ventana, busca el cliente por CI o regístralo, y vuelve a confirmar. Los productos de la venta se conservan.
+                    </flux:text>
+                    <x-slot name="actions">
+                        @if (auth()->user()?->hasPrivilegeSlug('crear-cliente'))
+                            <flux:button
+                                size="sm"
+                                href="{{ route('clientes.create', ['desde_venta' => 1]) }}"
+                            >
+                                Registrar cliente
+                            </flux:button>
+                        @endif
+                    </x-slot>
+                </flux:callout>
+            @endif
+
             @if ($tipo_venta === 'envio')
                 <div class="module-card-nested space-y-3 px-4 py-3">
                     <div>
@@ -255,6 +274,19 @@
                             Completa la dirección y el costo para calcular el total a cobrar.
                         </p>
                     </div>
+
+                    @if ($cliente_puede_envio)
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <p class="module-form-label">Cliente</p>
+                                <p class="text-sm text-zinc-900 dark:text-white">{{ $cliente->nombre }}</p>
+                            </div>
+                            <div>
+                                <p class="module-form-label">Celular</p>
+                                <p class="text-sm text-zinc-900 dark:text-white">{{ $cliente->celular }}</p>
+                            </div>
+                        </div>
+                    @endif
 
                     <div>
                         <label for="envio_direccion" class="module-form-label">
@@ -485,7 +517,7 @@
 
             {{-- Confirmar --}}
             <flux:button
-                :disabled="!$tipo_pago_id || !$tipo_venta || count($detalle) === 0 || ($tipo_venta === 'envio' && (blank($envio_direccion) || $envio_costo === null || $envio_costo === ''))"
+                :disabled="!$tipo_pago_id || !$tipo_venta || count($detalle) === 0 || ($tipo_venta === 'envio' && (!$cliente_puede_envio || blank($envio_direccion) || $envio_costo === null || $envio_costo === ''))"
                 wire:click="confirmarVenta"
                 wire:loading.attr="disabled"
                 wire:target="confirmarVenta"

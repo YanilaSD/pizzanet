@@ -40,6 +40,12 @@
             </flux:text>
         </div>
 
+        @if(session('success'))
+            <flux:callout icon="check" variant="success" inline class="mb-4">
+                <flux:callout.heading>{{ session('success') }}</flux:callout.heading>
+            </flux:callout>
+        @endif
+
         @if(session('cliente_no_encontrado'))
             <flux:callout icon="exclamation-triangle" variant="danger" inline>
                 <flux:callout.heading>{{ session('cliente_no_encontrado') }}</flux:callout.heading>
