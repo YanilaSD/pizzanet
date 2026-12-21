@@ -153,9 +153,15 @@ class VentaDetalle extends Component
             return true;
         }
 
-        return filled($this->envio_direccion)
+        return $this->clientePuedeRecibirEnvio()
+            && filled($this->envio_direccion)
             && $this->envio_costo !== null
             && $this->envio_costo !== '';
+    }
+
+    public function clientePuedeRecibirEnvio(): bool
+    {
+        return (bool) $this->clienteActual()?->puedeRecibirEnvio();
     }
 
     public function puedeAgregarProducto(): bool
@@ -298,6 +304,15 @@ class VentaDetalle extends Component
 
         $this->validate($reglas, $mensajes);
 
+        if ($this->esEnvio() && ! $this->clientePuedeRecibirEnvio()) {
+            $this->addError(
+                'tipo_venta',
+                'Para un envío debes identificar al cliente con nombre y celular.'
+            );
+
+            return;
+        }
+
         $tipoPago = TipoPago::whereKey($this->tipo_pago_id)
             ->where('estado', 1)
             ->where('activo', 1)
@@ -340,6 +355,12 @@ class VentaDetalle extends Component
                 if ($clienteSession && ! $cliente) {
                     throw ValidationException::withMessages([
                         'cliente' => 'El cliente seleccionado ya no existe.',
+                    ]);
+                }
+
+                if ($this->esEnvio() && (! $cliente || ! $cliente->puedeRecibirEnvio())) {
+                    throw ValidationException::withMessages([
+                        'tipo_venta' => 'Para un envío debes identificar al cliente con nombre y celular.',
                     ]);
                 }
 
@@ -588,6 +609,7 @@ class VentaDetalle extends Component
             'descuento_canje' => $canjeDisponible['descuento'],
             'puntos_canjeados' => $canjeAplicado['puntos'],
             'cliente' => $cliente,
+            'cliente_puede_envio' => (bool) $cliente?->puedeRecibirEnvio(),
             'consumo' => $this->calcularConsumo(),
             'costo_envio' => $this->calcularCostoEnvio(),
         ]);

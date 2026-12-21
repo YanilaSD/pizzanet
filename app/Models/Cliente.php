@@ -43,6 +43,26 @@ class Cliente extends Model
         return $this->ci === config('app.ci_anonimo');
     }
 
+    public function puedeRecibirEnvio(): bool
+    {
+        if ($this->esAnonimo()) {
+            return false;
+        }
+
+        $nombre = trim((string) $this->nombre);
+        $celular = trim((string) $this->celular);
+
+        if ($nombre === '' || mb_strtolower($nombre) === 'sin nombre') {
+            return false;
+        }
+
+        if ($celular === '' || $celular === (string) config('app.ci_anonimo')) {
+            return false;
+        }
+
+        return true;
+    }
+
     public static function validateClienteAnonimo($cliente): bool
     {
         return $cliente instanceof self && $cliente->esAnonimo();

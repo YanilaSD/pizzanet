@@ -46,7 +46,9 @@ class VentaController extends Controller
             return redirect()->back();
         }
 
-        Session::forget('productos_venta');
+        if (empty(Session::get('productos_venta'))) {
+            Session::forget('productos_venta');
+        }
 
         if ($action === 'sin_cliente') {
             $cliente = Cliente::where('ci', config('app.ci_anonimo'))->first();

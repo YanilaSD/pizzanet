@@ -29,10 +29,13 @@ class ClienteController extends Controller
         return view('modules.clientes.index', compact('clientes'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         BitacoraService::consultar('Abrió el formulario para crear cliente', 'clientes');
-        return view('modules.clientes.create');
+
+        return view('modules.clientes.create', [
+            'desdeVenta' => $request->boolean('desde_venta'),
+        ]);
     }
 
     public function store(Request $request)
@@ -82,6 +85,14 @@ class ClienteController extends Controller
         ]);
 
         BitacoraService::registrar('crear', 'Creó el cliente '.$cliente->nombre, 'clientes');
+
+        if ($request->boolean('desde_venta')) {
+            session(['cliente' => $cliente->toArray()]);
+
+            return redirect()
+                ->route('ventas.create')
+                ->with('success', 'Cliente registrado. Continúa con la venta.');
+        }
 
         return redirect()->route('clientes.index')->with('success', 'Cliente creado exitosamente');
     }

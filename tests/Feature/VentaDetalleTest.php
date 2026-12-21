@@ -62,6 +62,19 @@ function crearCliente(array $overrides = []): Cliente
     ], $overrides));
 }
 
+function crearClienteAnonimo(): Cliente
+{
+    return Cliente::firstOrCreate(
+        ['ci' => config('app.ci_anonimo')],
+        [
+            'nombre' => 'Sin nombre',
+            'celular' => config('app.ci_anonimo'),
+            'correo' => null,
+            'estado' => 1,
+        ]
+    );
+}
+
 function crearTipoPago(): TipoPago
 {
     return TipoPago::create([
@@ -690,4 +703,137 @@ test('no muestra tipos de pago ni promociones inactivas', function () {
         ->assertDontSee($tipoInactivo->nombre)
         ->assertSee($promoActiva->nombre)
         ->assertDontSee($promoInactiva->nombre);
+});
+
+test('no confirma un envio con cliente sin nombre', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(3, 40);
+    $tipoPago = crearTipoPago();
+    $anonimo = crearClienteAnonimo();
+
+    session(['cliente' => $anonimo->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'envio')
+        ->set('envio_direccion', 'Av. Banzer 123')
+        ->set('envio_costo', 10)
+        ->assertSee('Para un envío debes identificar al cliente')
+        ->call('confirmarVenta')
+        ->assertHasErrors(['tipo_venta']);
+
+    expect(Venta::count())->toBe(0)
+        ->and(Envio::count())->toBe(0);
+});
+
+test('la venta sin cliente sigue permitida para llevar', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $producto = crearProductoConStock(3, 40);
+    $tipoPago = crearTipoPago();
+    $anonimo = crearClienteAnonimo();
+
+    session(['cliente' => $anonimo->toArray()]);
+
+    $this->actingAs($user);
+
+    Livewire::test(VentaDetalle::class, ['productos' => payloadProductos($producto)])
+        ->set('producto_id', $producto->id)
+        ->set('cantidad', 1)
+        ->call('agregarProducto')
+        ->set('tipo_pago_id', $tipoPago->id)
+        ->set('tipo_venta', 'llevar')
+        ->call('confirmarVenta')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Venta::first()?->tipo_venta)->toBe('llevar')
+        ->and(Venta::first()?->cliente_id)->toBe($anonimo->id)
+        ->and(Envio::count())->toBe(0);
+});
+
+test('al identificar al cliente conserva los productos de la venta en curso', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $rol = \App\Models\Rol::create([
+        'nombre' => 'Cajero venta '.uniqid(),
+        'descripcion' => 'Prueba',
+        'estado' => 1,
+    ]);
+    $privilegio = \App\Models\Privilegio::firstOrCreate(
+        ['slug' => 'buscar-cliente-en-venta'],
+        [
+            'nombre' => 'Buscar cliente en venta',
+            'descripcion' => 'Buscar cliente para venta',
+            'estado' => 1,
+        ]
+    );
+    $rol->privilegios()->sync([$privilegio->id]);
+    $user->roles()->sync([$rol->id]);
+
+    $producto = crearProductoConStock(2, 40);
+    $anonimo = crearClienteAnonimo();
+    $cliente = crearCliente(['ci' => '44556677']);
+
+    $this->actingAs($user);
+
+    session([
+        'cliente' => $anonimo->toArray(),
+        'productos_venta' => [
+            $producto->id => [
+                'id' => $producto->id,
+                'nombre' => $producto->nombre,
+                'cantidad' => 1,
+                'precio_unitario' => 40,
+                'subtotal' => 40,
+            ],
+        ],
+    ]);
+
+    $this->post(route('ventas.searchClient'), [
+        'ci' => $cliente->ci,
+        'action' => 'buscar',
+    ])->assertRedirect(route('ventas.create'));
+
+    expect(session('cliente.id'))->toBe($cliente->id)
+        ->and(session('productos_venta'))->toHaveKey($producto->id);
+});
+
+test('al registrar un cliente desde la venta vuelve al formulario con el cliente asignado', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $rol = \App\Models\Rol::create([
+        'nombre' => 'Cajero cliente '.uniqid(),
+        'descripcion' => 'Prueba',
+        'estado' => 1,
+    ]);
+    $privilegios = collect([
+        ['nombre' => 'Guardar cliente', 'slug' => 'guardar-cliente', 'descripcion' => 'Registrar nuevo cliente'],
+        ['nombre' => 'Crear venta', 'slug' => 'crear-venta', 'descripcion' => 'Formulario para crear venta'],
+    ])->map(function (array $privilegio) {
+        return \App\Models\Privilegio::firstOrCreate(
+            ['slug' => $privilegio['slug']],
+            [...$privilegio, 'estado' => 1]
+        );
+    });
+    $rol->privilegios()->sync($privilegios->pluck('id'));
+    $user->roles()->sync([$rol->id]);
+
+    $this->actingAs($user);
+
+    $this->post(route('clientes.store'), [
+        'nombre' => 'Maria Lopez',
+        'ci' => '77889900',
+        'celular' => '71234567',
+        'correo' => 'maria.lopez@example.com',
+        'desde_venta' => 1,
+    ])->assertRedirect(route('ventas.create'));
+
+    $cliente = Cliente::where('ci', '77889900')->first();
+
+    expect($cliente)->not->toBeNull()
+        ->and(session('cliente.id'))->toBe($cliente->id)
+        ->and($cliente->puedeRecibirEnvio())->toBeTrue();
 });
