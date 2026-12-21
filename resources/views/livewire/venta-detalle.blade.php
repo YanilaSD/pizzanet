@@ -192,7 +192,7 @@
     {{-- Modal de confirmación --}}
     <flux:modal
         name="method-pay"
-        class="w-full max-w-lg md:w-[480px]"
+        class="w-full max-w-xl md:w-[560px]"
     >
         <div class="space-y-6">
             <div>
@@ -201,8 +201,50 @@
                 </flux:heading>
 
                 <flux:text class="mt-2">
-                    Revisa los descuentos y el método de pago antes de confirmar.
+                    Elige el tipo de venta, revisa los descuentos y el método de pago antes de confirmar.
                 </flux:text>
+            </div>
+
+            {{-- Tipo de venta --}}
+            <div>
+                <label class="module-form-label">Tipo de venta</label>
+
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    @foreach ($tipos_venta as $valor => $opcion)
+                        @php
+                            $seleccionado = $tipo_venta === $valor;
+                        @endphp
+
+                        <button
+                            type="button"
+                            wire:click="$set('tipo_venta', '{{ $valor }}')"
+                            wire:loading.attr="disabled"
+                            wire:target="tipo_venta"
+                            class="flex min-h-[108px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 text-center transition
+                                {{ $seleccionado
+                                    ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-500 dark:border-orange-400 dark:bg-orange-950/40'
+                                    : 'border-zinc-200 bg-white hover:border-orange-300 hover:bg-orange-50/60 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-orange-500/60 dark:hover:bg-zinc-800' }}"
+                            aria-pressed="{{ $seleccionado ? 'true' : 'false' }}"
+                        >
+                            <flux:icon
+                                name="{{ $opcion['icon'] }}"
+                                class="size-6 {{ $seleccionado ? 'text-orange-600 dark:text-orange-400' : 'text-zinc-500 dark:text-zinc-300' }}"
+                            />
+
+                            <span class="text-xs font-semibold leading-tight {{ $seleccionado ? 'text-orange-800 dark:text-orange-200' : 'text-zinc-800 dark:text-white' }}">
+                                {{ $opcion['label'] }}
+                            </span>
+
+                            <span class="text-[11px] leading-tight {{ $seleccionado ? 'text-orange-700 dark:text-orange-300' : 'text-zinc-500 dark:text-zinc-400' }}">
+                                {{ $opcion['hint'] }}
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+
+                @error('tipo_venta')
+                    <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                @enderror
             </div>
 
             {{-- Método de pago --}}
@@ -369,7 +411,7 @@
 
             {{-- Confirmar --}}
             <flux:button
-                :disabled="!$tipo_pago_id || count($detalle) === 0"
+                :disabled="!$tipo_pago_id || !$tipo_venta || count($detalle) === 0"
                 wire:click="confirmarVenta"
                 wire:loading.attr="disabled"
                 wire:target="confirmarVenta"

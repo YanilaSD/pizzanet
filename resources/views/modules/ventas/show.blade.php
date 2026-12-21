@@ -48,6 +48,9 @@
     <p class="mt-1 text-xs">
         Tipo de pago: {{ $venta->tipoPago->nombre ?? 'No especificado' }}
     </p>
+    <p class="mt-1 text-xs">
+        Tipo de venta: {{ $venta->tipoVentaLabel() }}
+    </p>
 
 </div>
 

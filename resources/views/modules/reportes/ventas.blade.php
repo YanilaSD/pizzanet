@@ -120,6 +120,7 @@
                         <th class="p-4">Descuento</th>
                         <th class="p-4">Total</th>
                         <th class="p-4">Tipo Pago</th>
+                        <th class="p-4">Tipo de venta</th>
                         <th class="p-4">Estado</th>
                     </tr>
                 </thead>
@@ -154,6 +155,10 @@
                             </td>
 
                             <td class="p-4">
+                                {{ $v->tipoVentaLabel() }}
+                            </td>
+
+                            <td class="p-4">
                                 @if($v->estado == 1)
                                     <span class="module-status-badge-green">
                                         Completada
@@ -168,7 +173,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8"
+                            <td colspan="9"
                                 class="module-table-empty p-6">
                                 No existen ventas para mostrar.
                             </td>

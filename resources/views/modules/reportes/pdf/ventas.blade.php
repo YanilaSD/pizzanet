@@ -187,6 +187,7 @@
                 <th>#</th>
                 <th>Cliente</th>
                 <th>Tipo Pago</th>
+                <th>Tipo de venta</th>
                 <th>Fecha</th>
                 <th class="text-right">Subtotal</th>
                 <th class="text-right">Descuento</th>
@@ -206,6 +207,10 @@
 
                     <td>
                         {{ $venta->tipoPago->nombre ?? '-' }}
+                    </td>
+
+                    <td>
+                        {{ $venta->tipoVentaLabel() }}
                     </td>
 
                     <td>
@@ -235,7 +240,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" style="text-align:center; padding:15px;">
+                    <td colspan="9" style="text-align:center; padding:15px;">
                         No existen registros.
                     </td>
                 </tr>
